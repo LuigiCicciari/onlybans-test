@@ -1,0 +1,56 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+[hidden] { display: none !important; }
+.ob { position: absolute; inset: 0; color: var(--ob-text); -webkit-font-smoothing: antialiased; }
+.ob-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The card fills the extension's space; a frame adds a soft border, rounded corners and a faint shadow. */
+.ob-card { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--ob-pad) var(--ob-pad) 0; overflow: hidden; }
+.ob-frame-card .ob-card { inset: 2px 2px 4px; background: var(--ob-bg); border: 1px solid rgba(31, 35, 40, .12); border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 2px 8px rgba(16, 24, 40, .05); }
+.ob-frame-none .ob-card { padding-bottom: var(--ob-pad); }
+
+.ob-text { position: relative; z-index: 1; flex: 0 0 auto; min-width: 0; }
+.ob-label { font-size: var(--ob-label); font-weight: 500; color: var(--ob-muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-num { font-size: var(--ob-num); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; margin: 0.08em 0 0.16em; }
+.ob-change { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: var(--ob-pill); line-height: 1.3; }
+.ob-pill { display: inline-flex; align-items: center; white-space: nowrap; font-weight: 600; padding: 0.12em 0.6em; border-radius: 999px; background: var(--ob-pill-bg); color: var(--ob-pill-fg); font-variant-numeric: tabular-nums; }
+.ob-ctx { color: var(--ob-muted); font-size: 0.92em; white-space: nowrap; }
+.ob-parts { margin-top: 4px; font-size: calc(var(--ob-pill) * 1.02); color: var(--ob-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-parts b { color: var(--ob-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ob-note { margin-top: 6px; font-size: 11px; line-height: 1.35; color: #8A6100; background: #FFF6DA; border-radius: 4px; padding: 3px 6px; }
+
+.ob-align-center .ob-text { text-align: center; }
+.ob-align-center .ob-change { justify-content: center; }
+
+/* Stacked: text on top, trend fills the rest; with a frame it runs to the card's edges. */
+.ob-stacked .ob-trend { flex: 1 1 auto; min-height: 0; margin-top: 6px; }
+.ob-frame-card.ob-stacked .ob-trend { margin-left: calc(var(--ob-pad) * -1); margin-right: calc(var(--ob-pad) * -1); }
+.ob-frame-none.ob-stacked .ob-trend { margin-bottom: 0; }
+
+/* Trend behind the number: the area sits under the text and fills the lower part of the card. */
+.ob-behind .ob-trend { position: absolute; inset: 0; z-index: 0; }
+.ob-behind .ob-card { padding-bottom: var(--ob-pad); }
+.ob-behind .ob-ctx, .ob-behind .ob-parts { text-shadow: 0 0 3px var(--ob-bg), 0 0 3px var(--ob-bg), 0 0 6px var(--ob-bg); }
+
+/* Compact row: number left, trend in the middle, change right. */
+.ob-row .ob-card { flex-direction: row; align-items: center; gap: 12px; padding: var(--ob-pad) calc(var(--ob-pad) + 4px); }
+.ob-row .ob-num { margin: 0; }
+.ob-row .ob-label { font-size: calc(var(--ob-label) * 0.92); }
+.ob-row .ob-trend { flex: 1 1 auto; align-self: stretch; min-width: 0; margin: 2px 0; }
+.ob-row .ob-right { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ob-row .ob-parts { margin: 0; }
+
+.ob-svg { display: block; overflow: visible; }
+
+/* Messages, tools and the trend tooltip */
+.ob-empty { align-items: center; justify-content: center; text-align: center; padding-bottom: var(--ob-pad, 12px); }
+.ob-msg { color: var(--ob-muted); font-size: 12.5px; line-height: 1.4; max-width: 320px; padding: 0 12px; }
+.ob-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; z-index: 3; opacity: 0; transition: opacity .15s; }
+.ob:hover .ob-tools, .ob-tools:focus-within { opacity: 1; }
+.ob-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 5px; color: #59636e; background: rgba(255, 255, 255, .9); border: 1px solid rgba(31, 35, 40, .12); padding: 0; }
+button.ob-icon { cursor: pointer; }
+button.ob-icon:hover { color: #1f2328; }
+:focus-visible { outline: 2px solid #1f6feb; outline-offset: 1px; }
+.ob-tip { position: fixed; z-index: 5; pointer-events: none; background: #1f2328; color: #fff; font-size: 12px; line-height: 1.3; padding: 4px 8px; border-radius: 5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); font-variant-numeric: tabular-nums; }
+.ob-trend:focus { outline: none; }
+.ob-trend:focus-visible { outline: 2px solid var(--ob-accent); outline-offset: 2px; border-radius: 4px; }

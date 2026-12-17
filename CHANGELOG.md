@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH, where a patch fixes bugs, a minor version adds features without breaking anything, and a major version changes something existing (read its notes before updating). The version in use shows when hovering the info icon in the card's corner while authoring.
+
+## 1.0.0 (2026-12-18)
+
+First release.
+
+**Added**
+- Marks card tiles: Value, Divide by, Date and Period. Only Value is needed.
+- Target from a typed number, a number parameter (followed as it changes) or a field on the Tooltip tile, picked in Format.
+- Big number for the selected range, with its change vs the prior range or a target: ▲ ▼, colorblind-safe green and red, and screen-reader text. Higher or lower is better, per card.
+- Ratios from their parts (Value ÷ Divide by), for the big number, the comparison and every trend point.
+- A percentage KPI changes by points.
+- Only sums and counts are added up across rows. Other aggregations (AVG, CNTD, MEDIAN, AGG) are used only when a range is a single row; otherwise the card shows a dash instead of a number that could be wrong. Format → Number → Adding up rows can mark a calculation as one that adds up (or doesn't). The choice applies only to the field it was set for, so it can't carry over to another field by mistake.
+- Trend: line and gradient area, line only, or none; the selected range shaded; the last point marked; hover a point for its date and value. Points are spaced by date, so a missing week shows as a wider gap. Tab to the trend and use the arrow keys to hear each point.
+- Format → Trend → Starts at: a date parameter the trend starts at, so rows kept only for the comparison (such as last year's) stay off the trend. The big number still uses them. The week, month or year that holds the start date stays, read from the Date field's level, or set in Format → Trend → Each point covers when Date holds a calculation.
+- Format → Trend → Partial periods: show weeks or months that the trend's start or end date cuts short as they are (the default), mark them with a dashed line, a ring and the days they hold, or leave them off. The days come from Starts at and Data ends at, so the sheet's filter has to use the same dates; authors see a note when a trend point comes after Data ends at.
+- If a field on Divide by, Period or Date can't be found in the sheet's data, the card shows a dash instead of a number worked out without it. Authors see a note.
+- Fields are matched to the sheet's data by id when Tableau's ids can be compared, so two fields with the same name can't be mixed up. Authors can hover the info icon to see whether fields matched by id or by name, and the Date level.
+- README recipes for the prior range: the days just before, the same weekdays whole weeks back, and the same range last year.
+- Layouts: stacked, trend behind the number, and compact row; with or without a card frame.
+- Format: a style gallery, colors, font, number size, alignment, number format (follows Tableau's, or currency, percentage, decimals, K/M/B, prefix, suffix, multiply by), a second line with a ratio's bottom part, comparison words, and Copy style / Paste style.
+- Labels and words can show a parameter's value, such as {Select KPI}.
+- An icon: a flamingo standing on the trend line.
+- Setup help for authors when a tile is missing or Period has no Current rows. Viewers never see field names or setup messages.

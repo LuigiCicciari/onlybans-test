@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>OnlyBANS: Format</title>
+  <link rel="stylesheet" href="css/format.css?v=202612180700">
+</head>
+<body>
+  <header>
+    <h1>Format card</h1>
+    <nav role="tablist">
+      <button role="tab" data-tab="style" aria-selected="true">Style</button>
+      <button role="tab" data-tab="number" aria-selected="false">Number</button>
+      <button role="tab" data-tab="compare" aria-selected="false">Comparison</button>
+      <button role="tab" data-tab="trend" aria-selected="false">Trend</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-style" role="tabpanel">
+      <fieldset>
+        <legend>Start from a style</legend>
+        <p class="muted small">Picking a style sets the options below. You can change any of them afterwards.</p>
+        <div class="gallery" id="gallery"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Layout</legend>
+        <label class="field">Layout <select id="layout"><option value="stacked">Stacked: number, then trend</option><option value="behind">Trend behind the number</option><option value="row">Compact row</option></select></label>
+        <label class="field">Frame <select id="frame"><option value="card">Card</option><option value="none">None</option></select></label>
+        <label class="field">Align <select id="align"><option value="left">Left</option><option value="center">Center</option></select></label>
+        <label class="field">Number size <select id="numberSizeMode"><option value="auto">Fit the card</option><option value="fixed">Fixed</option></select> <input type="number" id="numberSize" min="10" max="200" step="1" aria-label="Number size in pixels"> <span class="muted small">px</span></label>
+        <label class="field">Font <select id="font"><option value="system">System (Segoe UI)</option><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="tahoma">Tahoma</option><option value="trebuchet">Trebuchet MS</option><option value="georgia">Georgia</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Colors</legend>
+        <div class="colorrow"><span class="clabel">Accent (trend)</span><span class="colorctl" data-key="accent"></span></div>
+        <div class="colorrow"><span class="clabel">Number</span><span class="colorctl" data-key="text"></span></div>
+        <div class="colorrow"><span class="clabel">Label and notes</span><span class="colorctl" data-key="muted"></span></div>
+        <div class="colorrow"><span class="clabel">Card background</span><span class="colorctl" data-key="background"></span></div>
+        <p class="muted small">Up and down always use the colorblind-safe green and red, with ▲ ▼ and screen-reader text.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Copy style to another card</legend>
+        <p class="muted small">Copy this card's style, then paste it into Format on another OnlyBANS card. Only the look is copied, not its label or number settings.</p>
+        <div class="buttons"><button type="button" class="btn" id="copyStyle">Copy style</button><button type="button" class="btn" id="pasteToggle">Paste style…</button></div>
+        <div id="pasteBox" hidden>
+          <textarea id="pasteText" rows="3" aria-label="Paste a copied style here"></textarea>
+          <div class="buttons"><button type="button" class="btn" id="applyPaste">Apply</button><span id="pasteMsg" class="small" role="status"></span></div>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="tab-number" role="tabpanel" hidden>
+      <fieldset>
+        <legend>Label</legend>
+        <label class="check"><input type="checkbox" id="labelShow"> Show a label above the number</label>
+        <label class="field">Text <input type="text" id="labelText" size="34" maxlength="120"></label>
+        <p class="hint">Blank uses the field's name. Put a parameter's value in with its name in braces, like {Select KPI}.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Number format</legend>
+        <label class="field">Format <select id="numFormat"><option value="auto">Same as Tableau</option><option value="number">Number</option><option value="currency">Currency</option><option value="percent">Percentage</option></select></label>
+        <p class="hint" id="numFormatHint"></p>
+        <label class="field" id="symbolRow">Currency symbol <input type="text" id="symbol" size="4" maxlength="6"></label>
+        <label class="field">Decimals <select id="decimals"><option value="">Automatic</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label class="field">Shorten large numbers <select id="abbrev"><option value="auto">Automatic (12.3K, 4.5M)</option><option value="none">Never</option><option value="K">Thousands (K)</option><option value="M">Millions (M)</option><option value="B">Billions (B)</option></select></label>
+        <label class="field">Prefix <input type="text" id="prefix" size="6" maxlength="12"> Suffix <input type="text" id="suffix" size="6" maxlength="12"></label>
+        <label class="field">Multiply by <input type="number" id="multiply" step="any"> <span class="muted small">for example 1000 for a value per thousand</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Adding up rows</legend>
+        <p class="hint">A range usually spans several rows, one per date. Sums and counts can be added up; averages, distinct counts and ratios can't. Calculations show as AGG, so the card can't tell: say which kind they are.</p>
+        <label class="field" id="valueAddsRow"><span id="valueAddsName">Value</span> <select id="valueAdds"><option value="auto">Automatic: only SUM and CNT add up</option><option value="yes">Adds up (a sum, or a sum times a fixed number)</option><option value="no">Doesn't add up</option></select></label>
+        <label class="field" id="divideAddsRow"><span id="divideAddsName">Divide by</span> <select id="divideAdds"><option value="auto">Automatic: only SUM and CNT add up</option><option value="yes">Adds up (a sum, or a sum times a fixed number)</option><option value="no">Doesn't add up</option></select></label>
+        <p class="hint" id="addsWas" hidden></p>
+        <p class="hint">A field that doesn't add up shows a dash when its range spans several rows, rather than a number that could be wrong.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Second line</legend>
+        <label class="field">Show <select id="partsShow"><option value="none">Nothing</option><option value="divide">The Divide by total</option><option value="value">The Value total</option></select></label>
+        <label class="field">Words after it <input type="text" id="partsText" size="24" maxlength="80"></label>
+        <p class="hint">For a ratio, the bottom part gives scale: "12.7%" over "$733.2K sales". Blank uses the field's name.</p>
+      </fieldset>
+    </section>
+
+    <section id="tab-compare" role="tabpanel" hidden>
+      <fieldset>
+        <legend>Compare with</legend>
+        <label class="field">Compare to <select id="compareTo"><option value="auto">Automatic: prior period, else target</option><option value="prior">Prior period</option><option value="target">Target</option><option value="none">Nothing</option></select></label>
+        <label class="field">Better is <select id="better"><option value="higher">Higher</option><option value="lower">Lower (for costs)</option><option value="none">Neither (no green or red)</option></select></label>
+        <label class="field">Show the change as <select id="show"><option value="auto">Automatic: % change, or points for a percentage</option><option value="pct">% change</option><option value="diff">Difference</option><option value="both">Both</option></select></label>
+        <label class="field">Words after the change <input type="text" id="compareText" size="24" maxlength="80"></label>
+        <p class="hint">Blank says "vs prior period", "vs previous" or "vs target".</p>
+      </fieldset>
+      <fieldset>
+        <legend>Target</legend>
+        <label class="field">Target <select id="targetFrom"><option value="none">None</option><option value="number">A number</option><option value="parameter">A parameter</option><option value="tooltip">A field on the Tooltip tile</option></select></label>
+        <label class="field" id="targetNumberRow">Number <input type="number" id="targetNumber" step="any"></label>
+        <label class="field" id="targetParamRow">Parameter <select id="targetParam"></select></label>
+        <label class="field" id="targetFieldRow">Field <select id="targetField"></select></label>
+        <label class="field" id="targetModeRow">The field is <select id="targetMode"><option value="single">One value (the same on every row)</option><option value="sum">Added up over the big number's rows</option></select></label>
+        <p class="hint" id="targetHint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Without Period</legend>
+        <label class="field">With a Date but no Period, the big number is <select id="bigNumber"><option value="last">The last date on the trend</option><option value="total">The total of all rows</option></select></label>
+        <p class="hint">The last date is compared with the date before it ("vs previous"). For an exact selected range compared with the range before it, use Period.</p>
+      </fieldset>
+      <details class="help">
+        <summary>How the Marks card tiles work</summary>
+        <ul>
+          <li><b>Value</b>: the number, or the top of a ratio.</li>
+          <li><b>Divide by</b>: the bottom of a ratio. The card divides the totals, never averages ratios.</li>
+          <li><b>Date</b>: the trend's points, for example WEEK(Order Date).</li>
+          <li><b>Period</b>: a calculation that returns Current for the selected range and Prior for the range to compare with. Other rows only feed the trend.</li>
+          <li><b>Target</b>: set above, from a number, a parameter, or a field you put on the Tooltip tile.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="tab-trend" role="tabpanel" hidden>
+      <fieldset>
+        <legend>Trend</legend>
+        <label class="field">Show <select id="trendKind"><option value="area">Line and area</option><option value="line">Line only</option><option value="none">No trend</option></select></label>
+        <label class="field">Area fill <select id="trendFill"><option value="gradient">Gradient</option><option value="solid">Solid</option><option value="none">None</option></select></label>
+        <label class="check"><input type="checkbox" id="trendShade"> Shade the points the big number covers</label>
+        <label class="check"><input type="checkbox" id="trendDot"> Mark the last point</label>
+        <label class="field">Starts at <select id="trendStart"></select></label>
+        <p class="hint">Pick the date parameter your trend starts at, such as Trend Start. Rows kept only for the comparison, like last year's, then stay off the trend.</p>
+        <label class="field">Each point covers <select id="trendLevel"><option value="auto">Automatic</option><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option><option value="quarter">A quarter</option><option value="year">A year</option></select></label>
+        <p class="hint" id="trendLevelHint"></p>
+        <label class="field">Partial periods <select id="trendPartial"><option value="show">Show as they are</option><option value="mark">Mark them</option><option value="off">Leave them off</option></select></label>
+        <label class="field" id="trendEndRow">Data ends at <select id="trendEnd"></select></label>
+        <p class="hint">A week or month the trend's dates cut short, such as one that starts mid-week. Mark them draws a dashed line and a ring, and hovering says which days it holds. The start comes from Starts at; for an unfinished last week, pick your end date parameter here. The card can't see single days, so the days come from these two settings: your sheet's filter has to start and end on the same dates. The big number always counts every day.</p>
+        <label class="field">Show the last <input type="number" id="trendLast" min="0" max="999" step="1"> points <span class="muted small">0 shows all</span></label>
+        <p class="hint">Needs a field on Date. Hovering a point shows its date and value.</p>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer>
+    <span class="muted small" id="ver"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="reset">Reset all</button>
+    <button type="button" class="btn" id="cancel">Cancel</button>
+    <button type="button" class="btn primary" id="save">Save</button>
+  </footer>
+
+  <script src="lib/tableau.extensions.1.latest.min.js"></script>
+  <script src="src/boot.js?v=202612180700"></script>
+  <script src="src/card.js?v=202612180700"></script>
+  <script src="src/format.js?v=202612180700"></script>
+</body>
+</html>

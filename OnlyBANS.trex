@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="io.onlybans.viz" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Modern BAN and KPI cards: big number, change vs prior period or target, and a gradient trend</description>
+    <author name="Luigi Cicciari" email="tableau@cicciari.com" organization="Luigi Cicciari" website="https://github.com/LuigiCicciari/OnlyBANS"/>
+    <min-api-version>1.12</min-api-version>
+    <source-location>
+      <url>https://luigicicciari.github.io/OnlyBANS/index.html</url>
+    </source-location>
+    <icon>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</icon>
+    <encoding id="value">
+      <display-name>Value</display-name>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+        <role-type>discrete-measure</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="tip-value">The big number, or the top of a ratio</tooltip>
+    </encoding>
+    <encoding id="divide">
+      <display-name>Divide by</display-name>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+        <role-type>discrete-measure</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="tip-divide">Optional: the bottom of a ratio</tooltip>
+    </encoding>
+    <encoding id="date">
+      <display-name>Date</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="tip-date">Optional: the trend, for example WEEK(Order Date)</tooltip>
+    </encoding>
+    <encoding id="period">
+      <display-name>Period</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="tip-period">Optional: a calculation that returns Current or Prior</tooltip>
+    </encoding>
+  </worksheet-extension>
+  <resources>
+    <resource id="name">
+      <text locale="en_US">OnlyBANS</text>
+    </resource>
+    <resource id="tip-value">
+      <text locale="en_US">The big number, or the top of a ratio</text>
+    </resource>
+    <resource id="tip-divide">
+      <text locale="en_US">Optional: the bottom of a ratio</text>
+    </resource>
+    <resource id="tip-date">
+      <text locale="en_US">Optional: the trend, for example WEEK(Order Date)</text>
+    </resource>
+    <resource id="tip-period">
+      <text locale="en_US">Optional: a calculation that returns Current or Prior</text>
+    </resource>
+  </resources>
+</manifest>
