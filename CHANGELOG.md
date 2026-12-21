@@ -2,7 +2,7 @@
 
 All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH, where a patch fixes bugs, a minor version adds features without breaking anything, and a major version changes something existing (read its notes before updating). The version in use shows when hovering the info icon in the card's corner while authoring.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-21)
 
 Everything new is off until you turn it on. The only change to existing cards is the compact row fix below.
 
