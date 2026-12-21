@@ -16,7 +16,7 @@ OnlyBANS does that work. You put fields on its tiles on the Marks card, and the 
 
 ## Highlights
 
-- Three layouts: stacked (number, then trend), trend behind the number, and a compact row for short strips; with or without a card frame
+- Three layouts: stacked (number, then trend), trend behind the number, and a compact row for short strips (the change moves under the number when the row is too narrow for it); with or without a card frame
 - A style gallery in Format, plus every option on its own: colors, font, number size, alignment, trend fill (gradient, solid or none)
 - Ratios like Profit Ratio from their parts: Profit on Value, Sales on Divide by. The big number, the comparison and every trend point divide the totals
 - A percentage KPI changes by points ("▲ 11.3 pts"), not by a percent of a percent

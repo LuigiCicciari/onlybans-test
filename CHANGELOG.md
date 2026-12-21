@@ -4,12 +4,15 @@ All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://s
 
 ## 1.1.0 (unreleased)
 
-Everything new is off until you turn it on, so existing cards look the same.
+Everything new is off until you turn it on. The only change to existing cards is the compact row fix below.
 
 **Added**
 - Format → Comparison → Compare to → Prior period and target: two changes, one under the other. Each is worked out on its own, so a missing target never hides the prior period's change, and the other way round. In the compact row layout they move under the number when the card is too narrow for them beside it.
 - Format → Comparison → Comparison tolerance: a change this small or smaller (the boundary included) is neither better nor worse, so its pill turns gray. The arrow and amount still show the real change, and screen readers hear "within 2%". It's in points for a percentage KPI, and in percent of the comparison value otherwise. It applies to the prior period and the target.
 - Format → Trend → Mark the highest and lowest points: small gray dots, counted among the points the trend shows. Hovering says "highest" or "lowest" (or "tied highest"), the trend's screen-reader description names both, and a partial point says which days it holds when Partial periods is set to Mark them.
+
+**Fixed**
+- Compact row: on a narrow card, or with long words after the change, the change pill could be cut off at the right edge or crowd the number, and the trend disappeared. The change, its words and the second line now move under the number when they don't fit beside it. Rows with room look the same as before.
 
 ## 1.0.0 (2026-12-18)
 

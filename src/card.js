@@ -318,7 +318,8 @@
       return f.divide ? top + ' per ' + R.cleanName(f.divide.name) : top;
     }
 
-    // below: compact row only, two comparisons that don't fit beside the number go under it instead (see the end).
+    // below: compact row only. When the change pills or the second line don't fit beside the number, they go under
+    // it instead (see the end).
     render(below) {
       const c = this.cfg;
       const s = c.style;
@@ -410,23 +411,23 @@
         (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') +
         '<div class="ob-num" aria-hidden="true">' + esc(big) + '</div>' +
         ((layout !== 'row' || below) && pill ? '<div class="' + changeCls + '">' + pill + '</div>' : '') +
-        (layout !== 'row' ? parts : '') +
+        (layout !== 'row' || below ? parts : '') +
         (notes.length ? '<div class="ob-note">' + notes.map(esc).join('<br>') + '</div>' : '') +
         '</div>';
       const trend = showTrend ? '<div class="ob-trend"></div>' : '';
-      const right = layout === 'row' && ((pill && !below) || parts) ? '<div class="ob-right' + (pills.length > 1 ? ' ob-two-right' : '') + '">' + (pill && !below ? '<div class="' + changeCls + '">' + pill + '</div>' : '') + parts + '</div>' : '';
+      const right = layout === 'row' && !below && (pill || parts) ? '<div class="ob-right' + (pills.length > 1 ? ' ob-two-right' : '') + '">' + (pill ? '<div class="' + changeCls + '">' + pill + '</div>' : '') + parts + '</div>' : '';
       el.innerHTML = '<div class="ob-card" role="img" aria-label="' + esc(aria) + '">' + text + trend + right + '</div><div class="ob-tip" role="tooltip" hidden></div><div class="ob-sr ob-live" aria-live="polite"></div>' + tools;
       this.fitNumber();
-      if (layout === 'row' && pills.length > 1 && !below && this.pillsCrowded()) return this.render(true);
+      if (layout === 'row' && (pill || parts) && !below && this.pillsCrowded()) return this.render(true);
       if (showTrend) this.drawTrend(r);
       this.wire();
     }
 
-    // Compact row: whether the change pills run past the card's edge or into the big number.
+    // Compact row: whether the change pills, their words or the second line run past the card's edge or into the number.
     pillsCrowded() {
       const card = this.root.querySelector('.ob-card').getBoundingClientRect();
       const num = this.root.querySelector('.ob-num').getBoundingClientRect();
-      return Array.from(this.root.querySelectorAll('.ob-pill')).some(p => {
+      return Array.from(this.root.querySelectorAll('.ob-right .ob-pill, .ob-right .ob-ctx, .ob-right .ob-parts')).some(p => {
         const b = p.getBoundingClientRect();
         return b.right > card.right + 0.5 || b.left < num.right - 0.5;
       });
