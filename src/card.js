@@ -368,6 +368,11 @@
         if (f && v != null) parts = '<div class="ob-parts"><b>' + esc(R.formatNumber(v, this.partFormat(key))) + '</b> ' + esc(this.fill(c.parts.text) || R.cleanName(f.name)) + '</div>';
       }
 
+      // The trend is on but has fewer than two points to draw. Authors get a note saying why; viewers get a plain line.
+      const drawable = r.points.filter(p => p.value != null && isFinite(p.value)).length;
+      const trendGone = c.trend.kind !== 'none' && this.data.has.date && !!this.data.rowCount && !this.lostTiles().length && drawable < 2;
+      const noTrend = trendGone && !this.authoring ? 'No trend data for these dates' : '';
+
       if (this.authoring) {
         const d = this.data;
         if (!d.rowCount) notes.push('The worksheet has no rows. Check its filters.');
@@ -390,8 +395,7 @@
         if ((c.compare.to === 'prior' || c.compare.to === 'both') && !r.prior) notes.push(d.has.period ? 'No rows are marked Prior on Period.' : 'Compare to prior needs Period, or Date with two or more points.');
         if (d.has.divide && c.number.format === 'auto') notes.push('Ratio: pick its number format in Format.');
         // A trend that is on but has fewer than two points isn't drawn; say why, instead of leaving the space empty.
-        const drawable = r.points.filter(p => p.value != null && isFinite(p.value)).length;
-        if (c.trend.kind !== 'none' && d.has.date && d.rowCount && !this.lostTiles().length && drawable < 2) {
+        if (trendGone) {
           const has = drawable ? 'only one point' : 'no points';
           const sp = c.trend.startParam && this.trendFrom() != null ? this.params.find(x => x.name === c.trend.startParam) : null;
           if (sp) notes.push('The trend has ' + has + ' from ' + sp.name + ' (' + sp.value + ') on, so it isn\'t drawn. Move that date earlier, or set Format → Trend → Starts at to Every row the sheet keeps.');
@@ -415,7 +419,7 @@
       const pad = layout === 'row' ? Math.max(6, Math.min(14, H * 0.14)) : Math.max(8, Math.min(18, Math.min(W, H) * 0.09));
       el.style.setProperty('--ob-pad', pad.toFixed(0) + 'px');
 
-      const aria = [label, big].concat(pills.map(x => x.sr)).filter(Boolean).join(', ');
+      const aria = [label, big].concat(pills.map(x => x.sr), [noTrend]).filter(Boolean).join(', ');
       const text = '<div class="ob-text">' +
         (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') +
         '<div class="ob-num" aria-hidden="true">' + esc(big) + '</div>' +
@@ -423,12 +427,13 @@
         (layout !== 'row' || below ? parts : '') +
         (notes.length ? '<div class="ob-note">' + notes.map(esc).join('<br>') + '</div>' : '') +
         '</div>';
-      const trend = showTrend ? '<div class="ob-trend"></div>' : '';
+      // Several points but fewer than two values (the rest missing) also count as nothing to draw.
+      const trend = showTrend && !trendGone ? '<div class="ob-trend"></div>' : noTrend ? '<div class="ob-trend-empty" aria-hidden="true">' + esc(noTrend) + '</div>' : '';
       const right = layout === 'row' && !below && (pill || parts) ? '<div class="ob-right' + (pills.length > 1 ? ' ob-two-right' : '') + '">' + (pill ? '<div class="' + changeCls + '">' + pill + '</div>' : '') + parts + '</div>' : '';
       el.innerHTML = '<div class="ob-card" role="img" aria-label="' + esc(aria) + '">' + text + trend + right + '</div><div class="ob-tip" role="tooltip" hidden></div><div class="ob-sr ob-live" aria-live="polite"></div>' + tools;
       this.fitNumber();
       if (layout === 'row' && (pill || parts) && !below && this.pillsCrowded()) return this.render(true);
-      if (showTrend) this.drawTrend(r);
+      if (showTrend && !trendGone) this.drawTrend(r);
       this.wire();
     }
 
