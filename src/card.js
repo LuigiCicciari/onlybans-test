@@ -389,6 +389,14 @@
         else if (tc.targetFrom === 'tooltip' && tc.to !== 'prior' && tc.to !== 'none' && r.target == null) notes.push('Target has no value for the rows the big number uses, so there is no comparison.');
         if ((c.compare.to === 'prior' || c.compare.to === 'both') && !r.prior) notes.push(d.has.period ? 'No rows are marked Prior on Period.' : 'Compare to prior needs Period, or Date with two or more points.');
         if (d.has.divide && c.number.format === 'auto') notes.push('Ratio: pick its number format in Format.');
+        // A trend that is on but has fewer than two points isn't drawn; say why, instead of leaving the space empty.
+        const drawable = r.points.filter(p => p.value != null && isFinite(p.value)).length;
+        if (c.trend.kind !== 'none' && d.has.date && d.rowCount && !this.lostTiles().length && drawable < 2) {
+          const has = drawable ? 'only one point' : 'no points';
+          const sp = c.trend.startParam && this.trendFrom() != null ? this.params.find(x => x.name === c.trend.startParam) : null;
+          if (sp) notes.push('The trend has ' + has + ' from ' + sp.name + ' (' + sp.value + ') on, so it isn\'t drawn. Move that date earlier, or set Format → Trend → Starts at to Every row the sheet keeps.');
+          else notes.push('The trend has ' + has + ', so it isn\'t drawn. It needs two or more dates' + (c.trend.last === 1 ? ': Format → Trend → Show the last is set to 1.' : '. Check the sheet\'s filters.'));
+        }
       }
 
       const showTrend = c.trend.kind !== 'none' && r.points.length > 1;
