@@ -107,6 +107,7 @@
     $('better').value = cfg.compare.better;
     $('show').value = cfg.compare.show;
     $('compareText').value = cfg.compare.text;
+    $('tolerance').value = cfg.compare.tolerance;
     // A choice applies only to the field it was set for; for any other field the card is back on Automatic.
     const was = [];
     [['valueAdds', 'value', 'Value'], ['divideAdds', 'divide', 'Divide by']].forEach(([id, tile, label]) => {
@@ -130,6 +131,7 @@
     $('trendFill').value = cfg.trend.fill;
     $('trendShade').checked = cfg.trend.shade;
     $('trendDot').checked = cfg.trend.dot;
+    $('trendExtremes').checked = cfg.trend.extremes;
     $('trendLast').value = cfg.trend.last;
     fillOptions('trendStart', info.dateParams, cfg.trend.startParam, '');
     // fillOptions leaves one blank option when there are no date parameters; the "every row" choice replaces it.
@@ -175,6 +177,8 @@
     cfg.compare.better = $('better').value;
     cfg.compare.show = $('show').value;
     cfg.compare.text = $('compareText').value.trim();
+    const tol = Number($('tolerance').value);
+    cfg.compare.tolerance = $('tolerance').value !== '' && isFinite(tol) && tol > 0 ? Math.min(tol, 1000) : 0;
     cfg.number.valueAdds = $('valueAdds').value;
     cfg.number.divideAdds = $('divideAdds').value;
     cfg.number.valueAddsFor = cfg.number.valueAdds === 'auto' ? '' : (info.rawFields.value || '');
@@ -190,6 +194,7 @@
     cfg.trend.fill = $('trendFill').value;
     cfg.trend.shade = $('trendShade').checked;
     cfg.trend.dot = $('trendDot').checked;
+    cfg.trend.extremes = $('trendExtremes').checked;
     const n = Math.floor(Number($('trendLast').value));
     cfg.trend.last = n > 0 ? Math.min(n, 999) : 0;
     cfg.trend.startParam = $('trendStart').value;
@@ -207,7 +212,7 @@
     set('partsText', $('partsShow').value === 'none');
     const noTrend = $('trendKind').value === 'none';
     set('trendFill', noTrend || $('trendKind').value === 'line');
-    ['trendShade', 'trendDot', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial'].forEach(id => set(id, noTrend));
+    ['trendShade', 'trendDot', 'trendExtremes', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial'].forEach(id => set(id, noTrend));
     set('trendEnd', noTrend || $('trendPartial').value === 'show');
     const tf = $('targetFrom').value;
     $('targetNumberRow').hidden = tf !== 'number';
@@ -221,6 +226,9 @@
     set('valueAdds', !info.rawFields.value);
     set('divideAdds', !info.rawFields.divide);
     set('bigNumber', !info.has.date || !!info.has.period);
+    // The tolerance only decides better or worse, so it has nothing to do without a comparison or a better side.
+    set('tolerance', $('compareTo').value === 'none' || $('better').value === 'none');
+    $('toleranceUnit').textContent = $('numFormat').value === 'percent' ? 'pts' : '%';
     const f = $('numFormat').value;
     $('numFormatHint').textContent = f === 'auto' ? (info.has.divide ? 'A ratio has no Tableau format of its own: pick Number, Currency or Percentage.' : 'Uses the Value field\'s format from the worksheet.') : '';
   }

@@ -2,6 +2,15 @@
 
 All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH, where a patch fixes bugs, a minor version adds features without breaking anything, and a major version changes something existing (read its notes before updating). The version in use shows when hovering the info icon in the card's corner while authoring.
 
+## 1.1.0 (unreleased)
+
+Everything new is off until you turn it on, so existing cards look the same.
+
+**Added**
+- Format → Comparison → Compare to → Prior period and target: two changes, one under the other. Each is worked out on its own, so a missing target never hides the prior period's change, and the other way round. In the compact row layout they move under the number when the card is too narrow for them beside it.
+- Format → Comparison → Comparison tolerance: a change this small or smaller (the boundary included) is neither better nor worse, so its pill turns gray. The arrow and amount still show the real change, and screen readers hear "within 2%". It's in points for a percentage KPI, and in percent of the comparison value otherwise. It applies to the prior period and the target.
+- Format → Trend → Mark the highest and lowest points: small gray dots, counted among the points the trend shows. Hovering says "highest" or "lowest" (or "tied highest"), the trend's screen-reader description names both, and a partial point says which days it holds when Partial periods is set to Mark them.
+
 ## 1.0.0 (2026-12-18)
 
 First release.

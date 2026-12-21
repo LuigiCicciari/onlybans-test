@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>OnlyBANS: Format</title>
-  <link rel="stylesheet" href="css/format.css?v=202612180700">
+  <link rel="stylesheet" href="css/format.css?v=202612211100">
 </head>
 <body>
   <header>
@@ -88,11 +88,13 @@
     <section id="tab-compare" role="tabpanel" hidden>
       <fieldset>
         <legend>Compare with</legend>
-        <label class="field">Compare to <select id="compareTo"><option value="auto">Automatic: prior period, else target</option><option value="prior">Prior period</option><option value="target">Target</option><option value="none">Nothing</option></select></label>
+        <label class="field">Compare to <select id="compareTo"><option value="auto">Automatic: prior period, else target</option><option value="prior">Prior period</option><option value="target">Target</option><option value="both">Prior period and target</option><option value="none">Nothing</option></select></label>
         <label class="field">Better is <select id="better"><option value="higher">Higher</option><option value="lower">Lower (for costs)</option><option value="none">Neither (no green or red)</option></select></label>
         <label class="field">Show the change as <select id="show"><option value="auto">Automatic: % change, or points for a percentage</option><option value="pct">% change</option><option value="diff">Difference</option><option value="both">Both</option></select></label>
         <label class="field">Words after the change <input type="text" id="compareText" size="24" maxlength="80"></label>
-        <p class="hint">Blank says "vs prior period", "vs previous" or "vs target".</p>
+        <p class="hint">Blank says "vs prior period", "vs previous" or "vs target". With Prior period and target, your words go on the prior period's change and the second one says "vs target".</p>
+        <label class="field">Comparison tolerance &plusmn;<input type="number" id="tolerance" min="0" max="1000" step="any" size="5"> <span id="toleranceUnit">%</span></label>
+        <p class="hint">A change this small or smaller counts as neither better nor worse: its pill turns gray but keeps its arrow and amount. It's a percent of the value compared with; for a percentage like Profit Ratio, it's in points. Applies to the prior period and the target. 0 turns it off.</p>
       </fieldset>
       <fieldset>
         <legend>Target</legend>
@@ -127,6 +129,7 @@
         <label class="field">Area fill <select id="trendFill"><option value="gradient">Gradient</option><option value="solid">Solid</option><option value="none">None</option></select></label>
         <label class="check"><input type="checkbox" id="trendShade"> Shade the points the big number covers</label>
         <label class="check"><input type="checkbox" id="trendDot"> Mark the last point</label>
+        <label class="check"><input type="checkbox" id="trendExtremes"> Mark the highest and lowest points</label>
         <label class="field">Starts at <select id="trendStart"></select></label>
         <p class="hint">Pick the date parameter your trend starts at, such as Trend Start. Rows kept only for the comparison, like last year's, then stay off the trend.</p>
         <label class="field">Each point covers <select id="trendLevel"><option value="auto">Automatic</option><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option><option value="quarter">A quarter</option><option value="year">A year</option></select></label>
@@ -149,8 +152,8 @@
   </footer>
 
   <script src="lib/tableau.extensions.1.latest.min.js"></script>
-  <script src="src/boot.js?v=202612180700"></script>
-  <script src="src/card.js?v=202612180700"></script>
-  <script src="src/format.js?v=202612180700"></script>
+  <script src="src/boot.js?v=202612211100"></script>
+  <script src="src/card.js?v=202612211100"></script>
+  <script src="src/format.js?v=202612211100"></script>
 </body>
 </html>

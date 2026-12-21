@@ -21,6 +21,9 @@ OnlyBANS does that work. You put fields on its tiles on the Marks card, and the 
 - Ratios like Profit Ratio from their parts: Profit on Value, Sales on Divide by. The big number, the comparison and every trend point divide the totals
 - A percentage KPI changes by points ("▲ 11.3 pts"), not by a percent of a percent
 - Higher or lower is better, per card, so costs turn green when they go down
+- Compare with the prior period, the target, or both at once, each on its own line
+- A comparison tolerance, so a change of a percent or two is neither green nor red
+- The highest and lowest points marked on the trend, if you want them
 - A target from a typed number, a parameter or a field on the Tooltip tile
 - Keyboard and screen reader access to the trend: Tab to it, then the arrow keys read each point
 - Number format follows Tableau's, or set your own: currency, percentage, decimals, K/M/B, prefix, suffix, multiply by (for a value per thousand)
@@ -71,6 +74,23 @@ Tableau allows four tiles on a viz extension, so a target is picked in Format �
 - **A field on the Tooltip tile**, such as a target calculation. Put the field on Tooltip, then pick it in Format. Choose whether it is one value (the same on every row; if the rows disagree there is no target, and authors see a note) or added up over the big number's rows.
 
 Multiply by applies to the target too, so they stay comparable.
+
+### Prior period and target together
+
+Format → Comparison → Compare to → **Prior period and target** shows two changes, one under the other: "▼ 36.6% vs prior period" and "▼ 86.4% vs target". Each is worked out on its own, with its own arrow, color and screen-reader words. If one can't be worked out (no target set, or no Prior rows), the other still shows, and authors see a note saying why. Your words after the change go on the prior period's line; the second line says "vs target". In the compact row layout the two sit right of the number, or under it when the card is too narrow.
+
+## Comparison tolerance
+
+Format → Comparison → **Comparison tolerance** sets how big a change has to be before it counts as better or worse. With ±2%, a change of 2% or less (2% itself included) is gray instead of green or red. Its arrow and amount still show the real change, and screen readers hear "within 2%". It applies to the prior period and the target alike.
+
+- For most KPIs it's a percent of the value compared with: Sales of $102K against $100K is within ±2%.
+- For a percentage, like Profit Ratio, it's in points, the same way the change is shown: 12.7% against 11.9% is 0.8 points, so it's within ±1.
+- Compared with 0 there is no percent change, so a percent tolerance doesn't apply and the change keeps its color.
+- 0, the default, turns it off.
+
+## Highest and lowest points
+
+Format → Trend → **Mark the highest and lowest points** puts a small gray dot on each. They count only the points the trend shows, so Show the last and Partial periods → Leave them off are taken into account, and missing values are skipped. Hovering a point says "highest" or "lowest", and the trend's description for screen readers names both. When two points tie, the most recent gets the dot and both say "tied highest". A flat trend has no highest or lowest, so it gets no dots. When the last point is the highest or lowest, it keeps the last-point dot. With Partial periods → Mark them, a partial highest or lowest point also says which days it holds.
 
 ## Selected range vs prior range (the Period tile)
 

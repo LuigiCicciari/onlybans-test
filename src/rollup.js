@@ -188,6 +188,36 @@
     return { diff, pct: cmp === 0 ? null : diff / Math.abs(cmp), dir: diff > 0 ? 1 : diff < 0 ? -1 : 0 };
   }
 
+  // Whether a change is better, worse or neither. The tolerance changes only this, never the change or its direction.
+  // opt: { better: 'higher'|'lower'|'none', tolerance: n, points: true when the value is a percentage }.
+  // The tolerance is in points (12.7% vs 11.9% is 0.8 pts) when points is set, else in percent of the comparison
+  // value. The boundary counts as within. A missing change has no status; a change whose percent can't be worked out
+  // (the comparison is 0) is never within a percent tolerance.
+  // Returns { status: 'good'|'bad'|'neutral', within } or null.
+  function classify(ch, opt) {
+    if (!ch) return null;
+    opt = opt || {};
+    if (opt.better === 'none' || !opt.better || ch.dir === 0) return { status: 'neutral', within: false };
+    const tol = Number(opt.tolerance);
+    if (tol > 0 && isFinite(tol)) {
+      const size = opt.points ? Math.abs(ch.diff) * 100 : ch.pct == null ? null : Math.abs(ch.pct) * 100;
+      if (size != null && isFinite(size) && size <= tol * (1 + 1e-9) + 1e-12) return { status: 'neutral', within: true };
+    }
+    return { status: (ch.dir > 0) === (opt.better === 'higher') ? 'good' : 'bad', within: false };
+  }
+
+  // The highest and lowest of the points given (the ones the trend shows), skipping missing values.
+  // Returns { hi, lo, hiAt: [indexes], loAt: [indexes] }, or null with fewer than two values or when all are equal.
+  function extremes(points) {
+    const at = [];
+    (points || []).forEach((p, i) => { if (p && finite(p.value)) at.push(i); });
+    if (at.length < 2) return null;
+    let hi = -Infinity, lo = Infinity;
+    at.forEach(i => { const v = points[i].value; if (v > hi) hi = v; if (v < lo) lo = v; });
+    if (hi === lo) return null;
+    return { hi, lo, hiAt: at.filter(i => points[i].value === hi), loAt: at.filter(i => points[i].value === lo) };
+  }
+
   // ---------- number formats ----------
 
   // Reads a Tableau formatted value such as "$1,234.56", "(1.234,5 €)", "12.5%" or "$18.9K" into a format to reuse.
@@ -285,7 +315,7 @@
     return s;
   }
 
-  const api = { periodOf, canAdd, dateLevel, rollup, change, detectFormat, formatNumber, cleanName, sumParts };
+  const api = { periodOf, canAdd, dateLevel, rollup, change, classify, extremes, detectFormat, formatNumber, cleanName, sumParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OBRollup = api;
 })(this);

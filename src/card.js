@@ -5,7 +5,7 @@
   const R = window.OBRollup;
   const SETTINGS_KEY = 'ob-config';
   // Semantic version (MAJOR.MINOR.PATCH); see CHANGELOG.md. The ?v= tags in the HTML are only for browser caches.
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   // Colorblind-safe good/bad colors from Totals Table's conditional formatting, distinct under protan, deutan and
   // tritan simulation. The green text is a shade darker here so it reads 5:1 or better on the green pill.
   const CF = {
@@ -35,10 +35,13 @@
       label: { show: true, text: '' },
       number: { format: 'auto', symbol: '$', decimals: '', abbrev: 'auto', prefix: '', suffix: '', multiply: 1, valueAdds: 'auto', divideAdds: 'auto', valueAddsFor: '', divideAddsFor: '' },
       // Target: none, a typed number, a parameter's value, or a field on the Tooltip tile (by its exact name).
-      compare: { to: 'auto', better: 'higher', show: 'auto', text: '', targetFrom: 'none', targetNumber: 0, targetParam: '', targetField: '', targetMode: 'single', bigNumber: 'last' },
+      // tolerance: a change this small or smaller is neither better nor worse (0 is off). One value for every comparison
+      // for now; toleranceFor(kind) is the one place that reads it, so separate prior and target values can come later.
+      compare: { to: 'auto', better: 'higher', show: 'auto', text: '', targetFrom: 'none', targetNumber: 0, targetParam: '', targetField: '', targetMode: 'single', bigNumber: 'last', tolerance: 0 },
       // startParam: a date parameter the trend starts at (blank: every row the sheet keeps).
       // level: what each trend point covers; 'auto' reads it from the Date field's name, like WEEK(Order Date).
-      trend: { kind: 'area', fill: 'gradient', shade: true, dot: true, last: 0, startParam: '', level: 'auto', endParam: '', partial: 'show' },
+      // extremes: mark the highest and lowest of the points the trend shows.
+      trend: { kind: 'area', fill: 'gradient', shade: true, dot: true, last: 0, startParam: '', level: 'auto', endParam: '', partial: 'show', extremes: false },
       parts: { show: 'none', text: '' }
     };
   }
@@ -53,7 +56,7 @@
     'number.valueAdds': ['auto', 'yes', 'no'],
     'number.divideAdds': ['auto', 'yes', 'no'],
     'compare.targetFrom': ['none', 'number', 'parameter', 'tooltip'],
-    'compare.to': ['auto', 'prior', 'target', 'none'],
+    'compare.to': ['auto', 'prior', 'target', 'both', 'none'],
     'compare.better': ['higher', 'lower', 'none'],
     'compare.show': ['auto', 'pct', 'diff', 'both'],
     'compare.targetMode': ['single', 'sum'],
@@ -90,6 +93,8 @@
     if (!(out.number.multiply > 0 || out.number.multiply < 0)) out.number.multiply = 1;
     if (out.number.decimals !== '' && !/^[0-6]$/.test(out.number.decimals)) out.number.decimals = '';
     if (!(out.trend.last >= 0)) out.trend.last = 0;
+    if (!(out.compare.tolerance > 0)) out.compare.tolerance = 0;
+    if (out.compare.tolerance > 1000) out.compare.tolerance = 1000;
     return out;
   }
 
@@ -214,13 +219,24 @@
       // top part, a missing Period widens the range), so the card shows a dash instead.
       if (this.lostTiles().length) {
         const none = { value: null, num: null, den: null };
-        return { r: Object.assign({}, r, { current: none, prior: null, target: null, points: [] }), to: 'none', cmp: null, ch: null };
+        return { r: Object.assign({}, r, { current: none, prior: null, target: null, points: [] }), to: 'none', cmp: null, ch: null, comps: [] };
       }
       let to = c.compare.to;
       if (to === 'auto') to = r.prior && r.prior.value != null ? 'prior' : r.target != null ? 'target' : 'none';
-      const cmp = to === 'prior' ? (r.prior ? r.prior.value : null) : to === 'target' ? r.target : null;
-      const ch = to === 'none' ? null : R.change(r.current.value, cmp);
-      return { r, to, cmp, ch };
+      // Each comparison stands on its own: one that can't be worked out is left out, never the other with it.
+      const kinds = to === 'both' ? ['prior', 'target'] : to === 'none' ? [] : [to];
+      const comps = kinds.map(kind => {
+        const cmp = kind === 'prior' ? (r.prior ? r.prior.value : null) : r.target;
+        return { kind, cmp, ch: R.change(r.current.value, cmp) };
+      }).filter(x => x.ch);
+      const first = comps[0];
+      return { r, to, cmp: first ? first.cmp : null, ch: first ? first.ch : null, comps };
+    }
+
+    // The tolerance for a comparison. One shared value for now; kind ('prior' or 'target') is there so each can have
+    // its own later without touching the callers.
+    toleranceFor(kind) {
+      return kind ? this.cfg.compare.tolerance : 0;
     }
 
     // Whether a part can be added across rows: the author's choice, else only SUM and CNT fields (see canAdd).
@@ -302,11 +318,12 @@
       return f.divide ? top + ' per ' + R.cleanName(f.divide.name) : top;
     }
 
-    render() {
+    // below: compact row only, two comparisons that don't fit beside the number go under it instead (see the end).
+    render(below) {
       const c = this.cfg;
       const s = c.style;
       const el = this.root;
-      el.className = 'ob ob-' + s.layout + ' ob-frame-' + s.frame + ' ob-align-' + s.align + (this.authoring ? ' ob-authoring' : '');
+      el.className = 'ob ob-' + s.layout + ' ob-frame-' + s.frame + ' ob-align-' + s.align + (this.authoring ? ' ob-authoring' : '') + (below ? ' ob-row-below' : '');
       el.style.setProperty('--ob-accent', s.accent);
       el.style.setProperty('--ob-text', s.text);
       el.style.setProperty('--ob-muted', s.muted);
@@ -329,31 +346,16 @@
         return this.wire();
       }
 
-      const { r, to, ch } = this.compute();
+      const { r, to, comps } = this.compute();
       const label = c.label.show ? (this.fill(c.label.text) || this.defaultLabel()) : '';
       const big = r.current.value != null ? this.fmt(r.current.value) : '–';
-      const better = c.compare.better;
       const notes = [];
 
-      // Change pill: symbol, color and words, so meaning never rests on color alone.
-      let pill = '', pillSr = '';
-      if (ch) {
-        const status = better === 'none' || ch.dir === 0 ? 'neutral' : (ch.dir > 0) === (better === 'higher') ? 'good' : 'bad';
-        const sym = ch.dir > 0 ? '▲' : ch.dir < 0 ? '▼' : '–';
-        const pctTxt = ch.pct == null ? '' : R.formatNumber(Math.abs(ch.pct), { percent: true, decimals: Math.abs(ch.pct) < 0.1 ? 1 : (Math.abs(ch.pct) >= 10 ? 0 : 1) });
-        // A percentage KPI changes by points: 12.7% vs 9.1% is "+3.6 pts", not "+39.6%".
-        const vf = this.valueFormat();
-        // The arrow carries the sign, so the amounts are shown without one.
-        const ad = Math.abs(ch.diff);
-        const diffTxt = vf.percent ? R.formatNumber(ad, Object.assign({}, vf, { suffix: '' })).replace(/%$/, '') + ' pts' : this.fmt(ad);
-        const show = c.compare.show === 'auto' ? (vf.percent ? 'diff' : 'pct') : c.compare.show;
-        const txt = show === 'diff' || !pctTxt ? diffTxt : show === 'both' ? pctTxt + ' (' + diffTxt + ')' : pctTxt;
-        const ctx = this.fill(c.compare.text) || (to === 'target' ? 'vs target' : r.mode === 'last' ? 'vs previous' : 'vs prior period');
-        const word = ch.dir > 0 ? 'up' : ch.dir < 0 ? 'down' : 'no change';
-        pillSr = word + (ch.dir ? ' ' + txt : '') + ' ' + ctx + (CF.word[status] ? ', ' + CF.word[status] : '');
-        pill = '<span class="ob-pill ob-' + status + '" style="--ob-pill-bg:' + CF.bg[status] + ';--ob-pill-fg:' + CF.text[status] + '"><span aria-hidden="true">' + sym + ' ' + esc(ch.dir ? txt : (show === 'diff' ? diffTxt : '0%')) + '</span></span>' +
-          (ctx ? '<span class="ob-ctx" aria-hidden="true">' + esc(ctx) + '</span>' : '') + srOnly(pillSr);
-      }
+      // Change pills, one per comparison: symbol, color and words, so meaning never rests on color alone.
+      const pills = comps.map(x => this.pill(x, to, r));
+      // One comparison keeps 1.0's markup; two stack, each on its own line.
+      const pill = pills.length === 1 ? pills[0].html : pills.map(x => '<div class="ob-cmp">' + x.html + '</div>').join('');
+      const changeCls = 'ob-change' + (pills.length > 1 ? ' ob-two' : '');
 
       // Second line: the bottom (or top) part of a ratio, for scale.
       let parts = '';
@@ -378,12 +380,12 @@
         if (r.afterEnd && c.trend.partial !== 'show' && c.trend.kind !== 'none') notes.push('Some trend points come after ' + c.trend.endParam + ', so the sheet\'s filter doesn\'t end there. The days on partial points come from Starts at and Data ends at, so they may be wrong: make the filter end at ' + c.trend.endParam + '.');
         if (c.trend.startParam && d.has.date && c.trend.kind !== 'none' && !this.dateLevel()) notes.push('The trend starts at ' + c.trend.startParam + ', but the card can\'t tell what each point covers from ' + d.fields.date.name + '. Pick it in Format → Trend → Each point covers, so the week or month that holds the start date stays.');
         const tc = c.compare;
-        if (tc.to === 'target' && tc.targetFrom === 'none') notes.push('Compare to Target needs a target: set one in Format → Comparison.');
+        if ((tc.to === 'target' || tc.to === 'both') && tc.targetFrom === 'none') notes.push('Compare to Target needs a target: set one in Format → Comparison.');
         else if (tc.targetFrom === 'parameter' && r.target == null) notes.push('The target parameter ' + (tc.targetParam || '(none picked)') + ' has no number to compare with.');
         else if (tc.targetFrom === 'tooltip' && !d.has.target) notes.push('The target field ' + (tc.targetField || '(none picked)') + ' isn\'t on the Tooltip tile.');
         else if (r.targetMixed) notes.push('The target is set to one value, but it differs across the rows the big number uses. Pick "Added up" in Format, or a target that is the same on every row.');
         else if (tc.targetFrom === 'tooltip' && tc.to !== 'prior' && tc.to !== 'none' && r.target == null) notes.push('Target has no value for the rows the big number uses, so there is no comparison.');
-        if (c.compare.to === 'prior' && !r.prior) notes.push(d.has.period ? 'No rows are marked Prior on Period.' : 'Compare to prior needs Period, or Date with two or more points.');
+        if ((c.compare.to === 'prior' || c.compare.to === 'both') && !r.prior) notes.push(d.has.period ? 'No rows are marked Prior on Period.' : 'Compare to prior needs Period, or Date with two or more points.');
         if (d.has.divide && c.number.format === 'auto') notes.push('Ratio: pick its number format in Format.');
       }
 
@@ -403,20 +405,59 @@
       const pad = layout === 'row' ? Math.max(6, Math.min(14, H * 0.14)) : Math.max(8, Math.min(18, Math.min(W, H) * 0.09));
       el.style.setProperty('--ob-pad', pad.toFixed(0) + 'px');
 
-      const aria = [label, big, pillSr].filter(Boolean).join(', ');
+      const aria = [label, big].concat(pills.map(x => x.sr)).filter(Boolean).join(', ');
       const text = '<div class="ob-text">' +
         (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') +
         '<div class="ob-num" aria-hidden="true">' + esc(big) + '</div>' +
-        (layout !== 'row' && pill ? '<div class="ob-change">' + pill + '</div>' : '') +
+        ((layout !== 'row' || below) && pill ? '<div class="' + changeCls + '">' + pill + '</div>' : '') +
         (layout !== 'row' ? parts : '') +
         (notes.length ? '<div class="ob-note">' + notes.map(esc).join('<br>') + '</div>' : '') +
         '</div>';
       const trend = showTrend ? '<div class="ob-trend"></div>' : '';
-      const right = layout === 'row' && (pill || parts) ? '<div class="ob-right">' + (pill ? '<div class="ob-change">' + pill + '</div>' : '') + parts + '</div>' : '';
+      const right = layout === 'row' && ((pill && !below) || parts) ? '<div class="ob-right' + (pills.length > 1 ? ' ob-two-right' : '') + '">' + (pill && !below ? '<div class="' + changeCls + '">' + pill + '</div>' : '') + parts + '</div>' : '';
       el.innerHTML = '<div class="ob-card" role="img" aria-label="' + esc(aria) + '">' + text + trend + right + '</div><div class="ob-tip" role="tooltip" hidden></div><div class="ob-sr ob-live" aria-live="polite"></div>' + tools;
       this.fitNumber();
+      if (layout === 'row' && pills.length > 1 && !below && this.pillsCrowded()) return this.render(true);
       if (showTrend) this.drawTrend(r);
       this.wire();
+    }
+
+    // Compact row: whether the change pills run past the card's edge or into the big number.
+    pillsCrowded() {
+      const card = this.root.querySelector('.ob-card').getBoundingClientRect();
+      const num = this.root.querySelector('.ob-num').getBoundingClientRect();
+      return Array.from(this.root.querySelectorAll('.ob-pill')).some(p => {
+        const b = p.getBoundingClientRect();
+        return b.right > card.right + 0.5 || b.left < num.right - 0.5;
+      });
+    }
+
+    // One change pill: { html, sr }. x is a comparison from compute(). The tolerance can turn the color neutral, but the
+    // arrow and amount always show the real change; screen readers hear "within 2%" so the gray has words too.
+    pill(x, to, r) {
+      const c = this.cfg;
+      const ch = x.ch;
+      const vf = this.valueFormat();
+      const tol = this.toleranceFor(x.kind);
+      const cls = R.classify(ch, { better: c.compare.better, tolerance: tol, points: !!vf.percent });
+      const status = cls.status;
+      const sym = ch.dir > 0 ? '▲' : ch.dir < 0 ? '▼' : '–';
+      const pctTxt = ch.pct == null ? '' : R.formatNumber(Math.abs(ch.pct), { percent: true, decimals: Math.abs(ch.pct) < 0.1 ? 1 : (Math.abs(ch.pct) >= 10 ? 0 : 1) });
+      // A percentage KPI changes by points: 12.7% vs 9.1% is "+3.6 pts", not "+39.6%".
+      // The arrow carries the sign, so the amounts are shown without one.
+      const ad = Math.abs(ch.diff);
+      const diffTxt = vf.percent ? R.formatNumber(ad, Object.assign({}, vf, { suffix: '' })).replace(/%$/, '') + ' pts' : this.fmt(ad);
+      const show = c.compare.show === 'auto' ? (vf.percent ? 'diff' : 'pct') : c.compare.show;
+      const txt = show === 'diff' || !pctTxt ? diffTxt : show === 'both' ? pctTxt + ' (' + diffTxt + ')' : pctTxt;
+      // The author's words go on the only comparison, or on the prior period's when both show.
+      const own = to !== 'both' || x.kind === 'prior' ? this.fill(c.compare.text) : '';
+      const ctx = own || (x.kind === 'target' ? 'vs target' : r.mode === 'last' ? 'vs previous' : 'vs prior period');
+      const word = ch.dir > 0 ? 'up' : ch.dir < 0 ? 'down' : 'no change';
+      const within = cls.within ? ', within ' + (vf.percent ? tol + ' pts' : tol + '%') : '';
+      const sr = word + (ch.dir ? ' ' + txt : '') + ' ' + ctx + within + (CF.word[status] ? ', ' + CF.word[status] : '');
+      const html = '<span class="ob-pill ob-' + status + (cls.within ? ' ob-within' : '') + '" style="--ob-pill-bg:' + CF.bg[status] + ';--ob-pill-fg:' + CF.text[status] + '"><span aria-hidden="true">' + sym + ' ' + esc(ch.dir ? txt : (show === 'diff' ? diffTxt : '0%')) + '</span></span>' +
+        (ctx ? '<span class="ob-ctx" aria-hidden="true">' + esc(ctx) + '</span>' : '') + srOnly(sr);
+      return { html, sr };
     }
 
     message(t) {
@@ -464,7 +505,7 @@
       if (vals.length < 2) { box.remove(); return; }
       const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
       const edge = s.frame === 'card' && s.layout !== 'row';
-      const padX = t.dot ? 6 : (edge ? 0 : 4), padY = Math.max(3, Math.min(8, h * 0.08));
+      const padX = t.dot || t.extremes ? 6 : (edge ? 0 : 4), padY = Math.max(3, Math.min(8, h * 0.08));
       // Points sit by date when every point has one, so a missing week leaves a wider gap; otherwise evenly.
       const span = w - 2 * padX;
       const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
@@ -516,16 +557,43 @@
       if (mark) pts.forEach((p, i) => {
         if (p.partial && p.value != null && isFinite(p.value) && !(t.dot && i === last)) svg += '<circle class="ob-partial-dot" cx="' + x(i).toFixed(1) + '" cy="' + y(p.value).toFixed(1) + '" r="3" style="fill:var(--ob-bg)" stroke="' + accent + '" stroke-width="1.5"/>';
       });
+      // Highest and lowest: small dots in the muted text color, so they don't read as good or bad. With ties, the most
+      // recent one gets the dot; hovering any tied point still says so. The last point keeps its own dot instead.
+      const ext = t.extremes ? R.extremes(pts) : null;
+      if (ext) [ext.hiAt[ext.hiAt.length - 1], ext.loAt[ext.loAt.length - 1]].forEach((i, k) => {
+        if (t.dot && i === last) return;
+        svg += '<circle class="ob-extreme ' + (k ? 'ob-lo' : 'ob-hi') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(pts[i].value).toFixed(1) + '" r="2.5" style="fill:var(--ob-muted)" opacity="0.85"/>';
+      });
       if (t.dot && last >= 0) svg += '<circle class="ob-dot" cx="' + x(last).toFixed(1) + '" cy="' + y(pts[last].value).toFixed(1) + '" r="3.5" style="fill:var(--ob-bg)" stroke="' + accent + '" stroke-width="2"/>';
       svg += '<circle class="ob-hover" r="4" fill="' + accent + '" visibility="hidden"/></svg>';
       box.innerHTML = svg;
       if (behind) { box.style.position = 'absolute'; box.style.inset = '0'; }
-      this.hoverTrend(box, pts, x, y, top, h);
+      this.hoverTrend(box, pts, x, y, ext);
+    }
+
+    // What hovering or the keyboard says about a point: "partial: Dec 9 to 12", "highest", "tied lowest".
+    pointNotes(p, i, ext) {
+      const out = [];
+      if (this.cfg.trend.partial === 'mark' && p.partial) out.push('partial: ' + dayRange(p.partial.from, p.partial.to));
+      if (ext && ext.hiAt.indexOf(i) >= 0) out.push((ext.hiAt.length > 1 ? 'tied ' : '') + 'highest');
+      if (ext && ext.loAt.indexOf(i) >= 0) out.push((ext.loAt.length > 1 ? 'tied ' : '') + 'lowest');
+      return out;
+    }
+
+    // "Highest $5.2K, week of Dec 6 (partial: Dec 9 to 12). Lowest $1.1K, Nov 1, and 2 other points." for screen readers.
+    extremesText(pts, ext) {
+      if (!ext) return '';
+      const one = (word, v, at) => {
+        const i = at[at.length - 1];
+        const extra = this.cfg.trend.partial === 'mark' && pts[i].partial ? ' (partial: ' + dayRange(pts[i].partial.from, pts[i].partial.to) + ')' : '';
+        return word + ' ' + this.fmt(v) + ', ' + pts[i].label + extra + (at.length > 1 ? ', and ' + (at.length - 1) + ' other point' + (at.length > 2 ? 's' : '') : '') + '.';
+      };
+      return one('Highest', ext.hi, ext.hiAt) + ' ' + one('Lowest', ext.lo, ext.loAt);
     }
 
     // Hovering the trend shows the point's date and value. With the keyboard: Tab to the trend, then the arrow keys,
     // Home and End move between points, and screen readers hear each one.
-    hoverTrend(box, pts, x, y) {
+    hoverTrend(box, pts, x, y, ext) {
       const svg = box.querySelector('svg');
       const tip = this.root.querySelector('.ob-tip');
       const live = this.root.querySelector('.ob-live');
@@ -539,7 +607,8 @@
         at = i;
         const sb = svg.getBoundingClientRect();
         dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.value)); dot.setAttribute('visibility', 'visible');
-        tip.textContent = p.label + ': ' + this.fmt(p.value) + (this.cfg.trend.partial === 'mark' && p.partial ? ' (partial: ' + dayRange(p.partial.from, p.partial.to) + ')' : '');
+        const pn = this.pointNotes(p, i, ext);
+        tip.textContent = p.label + ': ' + this.fmt(p.value) + (pn.length ? ' (' + pn.join('; ') + ')' : '');
         tip.hidden = false;
         const tw = tip.offsetWidth, th = tip.offsetHeight;
         let left = sb.left + x(i) - tw / 2, topPx = sb.top + y(p.value) - th - 10;
@@ -558,7 +627,7 @@
       if (!valid.length) return;
       box.tabIndex = 0;
       box.setAttribute('role', 'group');
-      box.setAttribute('aria-label', 'Trend, ' + valid.length + ' points. Use the left and right arrow keys to hear each one.');
+      box.setAttribute('aria-label', 'Trend, ' + valid.length + ' points. ' + (ext ? this.extremesText(pts, ext) + ' ' : '') + 'Use the left and right arrow keys to hear each one.');
       box.addEventListener('focus', () => show(valid[valid.length - 1], true));
       box.addEventListener('blur', hide);
       box.addEventListener('keydown', e => {
