@@ -285,8 +285,9 @@
     }
 
     // The number format: picked in Format, or read from Tableau's own formatting of the Value field.
-    valueFormat() {
-      const n = this.cfg.number;
+    // fmt: a number format to use in place of the saved one (Format asks what Automatic would give).
+    valueFormat(fmt) {
+      const n = Object.assign({}, this.cfg.number, fmt ? { format: fmt } : {});
       const ab = n.abbrev;
       const dec = n.decimals === '' ? null : Number(n.decimals);
       const base = { abbrev: ab, decimals: dec, group: ',', decimal: '.', prefix: n.prefix, suffix: n.suffix };
@@ -664,6 +665,9 @@
         fields: d ? Object.fromEntries(Object.entries(d.fields).map(([k, f]) => [k, R.cleanName(f.name)])) : {},
         rawFields: d ? Object.fromEntries(Object.entries(d.fields).map(([k, f]) => [k, f.name])) : {},
         tooltip: d ? d.tooltip || [] : [],
+        // Whether Automatic number format gives a percentage (Tableau's own format on Value), so Format shows the
+        // tolerance in the same unit the card uses.
+        autoPercent: d && d.has.value ? !!this.valueFormat('auto').percent : false,
         defaultLabel: this.defaultLabel()
       });
       const url = new URL('format.html' + window.location.search, window.location.href).href;

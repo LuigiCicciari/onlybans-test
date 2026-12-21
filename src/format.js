@@ -225,11 +225,12 @@
       : 'Put the target field on the Tooltip tile, then pick it here.';
     set('valueAdds', !info.rawFields.value);
     set('divideAdds', !info.rawFields.divide);
+    const f = $('numFormat').value;
     set('bigNumber', !info.has.date || !!info.has.period);
     // The tolerance only decides better or worse, so it has nothing to do without a comparison or a better side.
     set('tolerance', $('compareTo').value === 'none' || $('better').value === 'none');
-    $('toleranceUnit').textContent = $('numFormat').value === 'percent' ? 'pts' : '%';
-    const f = $('numFormat').value;
+    // Points when the number is a percentage: picked as Percentage, or Automatic on a Value Tableau formats as one.
+    $('toleranceUnit').textContent = f === 'percent' || (f === 'auto' && info.autoPercent) ? 'pts' : '%';
     $('numFormatHint').textContent = f === 'auto' ? (info.has.divide ? 'A ratio has no Tableau format of its own: pick Number, Currency or Percentage.' : 'Uses the Value field\'s format from the worksheet.') : '';
   }
 
@@ -307,7 +308,7 @@
   tableau.extensions.initializeDialogAsync().then(payload => {
     let p = {};
     try { p = JSON.parse(payload || '{}'); } catch (e) { p = {}; }
-    info = { has: p.has || {}, fields: p.fields || {}, rawFields: p.rawFields || {}, tooltip: p.tooltip || [], numParams: p.numParams || [], dateParams: p.dateParams || [], dateLevel: p.dateLevel || null, defaultLabel: p.defaultLabel || '', params: p.params || [] };
+    info = { has: p.has || {}, fields: p.fields || {}, rawFields: p.rawFields || {}, tooltip: p.tooltip || [], numParams: p.numParams || [], dateParams: p.dateParams || [], dateLevel: p.dateLevel || null, defaultLabel: p.defaultLabel || '', params: p.params || [], autoPercent: !!p.autoPercent };
     cfg = OBMergeConfig(p.config);
     $('ver').textContent = 'OnlyBANS ' + (p.version || '');
     wire();

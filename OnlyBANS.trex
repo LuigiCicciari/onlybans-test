@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
-  <worksheet-extension id="io.onlybans.viz" extension-version="1.0.0">
+  <worksheet-extension id="io.onlybans.viz" extension-version="1.1.0">
     <default-locale>en_US</default-locale>
     <name resource-id="name"/>
     <description>Modern BAN and KPI cards: big number, change vs prior period or target, and a gradient trend</description>
