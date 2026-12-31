@@ -85,7 +85,10 @@
     if (pts.length && pts.every(p => finite(p.t))) pts = pts.slice().sort((a, b) => a.t - b.t);
     return pts.map(p => {
       const s = sumParts(p.rows, hasDen, add);
-      return { key: p.key, label: p.label, t: p.t, num: s.num, den: s.den, value: s.value, blocked: s.blocked, cur: p.rows.some(r => r.period === 'cur'), rows: p.rows };
+      const curRows = p.rows.filter(r => r.period === 'cur');
+      // curNum, curDen: the point's parts from its selected-range rows only, for a running total over the range.
+      const c = curRows.length ? sumParts(curRows, hasDen, add) : null;
+      return { key: p.key, label: p.label, t: p.t, num: s.num, den: s.den, value: s.value, blocked: s.blocked, cur: curRows.length > 0, curNum: c ? c.num : null, curDen: c ? c.den : null, rows: p.rows };
     });
   }
 
@@ -346,7 +349,53 @@
     return s;
   }
 
-  const api = { periodOf, canAdd, dateLevel, rollup, change, classify, extremes, movingAverage, detectFormat, formatNumber, cleanName, sumParts };
+  /**
+   * Facts about the trend's latest point, for a plain sentence under the change. points: [{ label, value, partial }].
+   * The latest point is the last with a value that isn't a marked partial period. Returns, each only when it holds:
+   *   record: { kind: 'high' | 'low', since: label of the last earlier point at least as high (or low), or null when
+   *             no earlier point is: the highest in the trend. Only when it beats at least 3 earlier points. }
+   *   streak: { dir: 1 | -1, n } n changes in a row the same way, n >= 3. A flat change ends a streak.
+   *   unusual: { dir, times } the latest change is more than 2.5 times the usual change (the median size of the
+   *             earlier point-to-point changes, at least 6 of them, and not 0).
+   * at: the latest point's label. null when there are fewer than 2 points with values.
+   */
+  function insight(points, opt) {
+    opt = opt || {};
+    const ok = p => p && p.value != null && isFinite(p.value) && !(opt.skipPartial && p.partial);
+    const idx = [];
+    points.forEach((p, i) => { if (ok(p)) idx.push(i); });
+    if (idx.length < 2) return null;
+    const vals = idx.map(i => points[i].value);
+    const n = vals.length, last = vals[n - 1];
+    const out = { at: points[idx[n - 1]].label };
+    // Record: walk back to the last earlier point that ties or beats it.
+    for (const kind of ['high', 'low']) {
+      const beats = v => (kind === 'high' ? last > v : last < v);
+      let j = n - 2;
+      while (j >= 0 && beats(vals[j])) j--;
+      const beaten = n - 2 - j;
+      if (beaten >= 3) { out.record = { kind, since: j >= 0 ? points[idx[j]].label : null, beaten }; break; }
+    }
+    // Streak of changes the same way, ending at the latest point.
+    const d = [];
+    for (let i = 1; i < n; i++) d.push(vals[i] - vals[i - 1]);
+    const dir = Math.sign(d[d.length - 1]);
+    if (dir) {
+      let k = 0;
+      for (let i = d.length - 1; i >= 0 && Math.sign(d[i]) === dir; i--) k++;
+      if (k >= 3) out.streak = { dir, n: k };
+    }
+    // Unusual: against the median size of the earlier changes.
+    const earlier = d.slice(0, -1).map(Math.abs).sort((a, b) => a - b);
+    if (earlier.length >= 6 && dir) {
+      const m = earlier.length % 2 ? earlier[(earlier.length - 1) / 2] : (earlier[earlier.length / 2 - 1] + earlier[earlier.length / 2]) / 2;
+      const times = m > 0 ? Math.abs(d[d.length - 1]) / m : null;
+      if (times != null && times > 2.5) out.unusual = { dir, times };
+    }
+    return out;
+  }
+
+  const api = { periodOf, canAdd, dateLevel, rollup, change, classify, extremes, movingAverage, insight, detectFormat, formatNumber, cleanName, sumParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OBRollup = api;
 })(this);

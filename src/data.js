@@ -121,8 +121,11 @@
     const natives = {};
     const unknownPeriods = new Set();
     const rows = [];
-    for (const r of table.data) {
+    for (let i = 0; i < table.data.length; i++) {
+      const r = table.data[i];
       const row = {
+        // The row's mark in Tableau: its place in the sheet's data, from 1. Selecting it runs the dashboard's actions.
+        tuple: i + 1,
         num: has.value ? num(r[idx.value]) : null,
         den: has.divide ? num(r[idx.divide]) : null,
         target: has.target ? num(r[idx.target]) : null,
@@ -135,6 +138,8 @@
         row.period = isNull(dv) ? null : R.periodOf(dv.value != null ? dv.value : dv.formattedValue);
         if (!row.period && !isNull(dv) && unknownPeriods.size < 6) unknownPeriods.add(String(dv.formattedValue != null ? dv.formattedValue : dv.value));
       }
+      // Its own formatted value, so a card made from some rows (one per member) can use those rows' number format.
+      if (has.value && !isNull(r[idx.value]) && r[idx.value].formattedValue != null) row.fmt = String(r[idx.value].formattedValue);
       for (const k of ['value', 'divide', 'target']) {
         if (has[k] && samples[k] == null && !isNull(r[idx[k]]) && r[idx[k]].formattedValue != null) { samples[k] = String(r[idx[k]].formattedValue); natives[k] = num(r[idx[k]]); }
       }

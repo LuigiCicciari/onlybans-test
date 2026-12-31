@@ -33,6 +33,11 @@ OnlyBANS does that work. You put fields on its tiles on the Marks card, and the 
 - On the trend, if you want them: an average line, the prior period laid over the current one, and the target as a line
 - Progress toward the target: a bar, "71% of $50.0K target", a tick for how much of the range has passed, and "On pace for $61.8K"
 - One card per member: put Region on Detail for a grid of cards, one per Region, each with its own number, change and trend, on one scale
+- Click a card in the grid to filter the rest of the dashboard, through your dashboard's own actions
+- One card per measure: Measure Values on Value and Measure Names on Detail, each card in its own number format
+- A plain sentence about the latest point ("Dec 20, 2020 was the highest since Nov 1, 2020", "3rd drop in a row") and a flag for an unusual change
+- More trends: up and down blocks, and a running total over the selected range that races the prior period toward the target
+- The big number in green or red by level (✓ at or past Good at, ! at or past Warn at), rank and share in the grid, color sets (Light, Tableau, Dark, High contrast), and separators such as 1.234,5
 - Card touches: a subtitle under the label (it can show parameters, such as the dates), the compared value after the change ("vs prior period ($55.6K)"), the big number in green or red, a stripe on the left, and the prior and target values on hover
 - The label can show a parameter's value, such as `{Select KPI}`
 - Copy style and Paste style between cards
@@ -151,6 +156,50 @@ Put a field such as Region on the **Detail** tile, then pick it in Format → St
 - A target typed in or from a parameter is the same for every card. A target field on Tooltip is each member's own.
 - Field on Detail but not picked in Format: one card, adding up every row as before. Totals and ratios come out the same. A value that doesn't add up, such as an average, can change, because a field on Detail makes Tableau send one row per member.
 
+## Click a card to filter the dashboard
+
+Format → Style → One card per member → **Click a card to select it, for dashboard actions**. Clicking a card selects its rows in Tableau, the same as clicking marks on a chart, so your dashboard's actions run: add a Filter action (Dashboard → Actions) with this sheet as the source, Run on Select, and Selected fields set to the field on Detail (Region, say). Then clicking West filters the other sheets to West.
+
+- Click the card again, the All card or the empty space to clear. Ctrl (Cmd on a Mac) adds or removes a card.
+- With the keyboard: Tab to a card, Enter or Space to pick it, Escape to clear. Screen readers hear what is selected.
+- A picked card has an outline and a ✓, so the pick doesn't rest on color.
+- The cards themselves don't change when you pick: they always show every row of the sheet.
+
+## One card per measure
+
+Put **Measure Values** on Value and **Measure Names** on Detail, then pick Measure Names in Format → Style → One card per member. Each measure gets its own card in its own number format (Sales in dollars, Quantity as a count), and each trend keeps its own scale, since the measures are in different units.
+
+The card adds up rows only when it knows they add up. Measure Values could hold anything, so the cards show a dash until you set Format → Number → Adding up rows → Value to Adds up, which is right when every measure is a SUM or a COUNT. A ratio or an average among them would need its own sheet. Higher or lower is better, and every other setting, applies to all the cards.
+
+## A sentence about the latest point
+
+Format → Trend → **Say when the latest point is a record or a streak** adds a line under the change, only when there's something to say:
+
+- "Dec 20, 2020 was the highest since Nov 1, 2020" (or "the lowest in the trend"), when it beats at least 3 points before it.
+- "Dec 20, 2020: 3rd drop in a row", for 3 or more changes the same way.
+
+**Flag an unusual change** adds a line with a ! when the latest change is more than 2.5 times the usual change between points (the middle size of the earlier changes, from at least 6 of them): "Dec 20, 2020: an unusual drop, about 3.1 times the usual change."
+
+With Period, the latest point is the last one in the selected range, not a week after it. A partial period (cut by the range) is skipped, since a short week isn't a real low. Screen readers hear these lines with the card. No data leaves the browser: it is worked out from the trend's own points.
+
+## More trends: up and down blocks, running total
+
+Format → Trend → Show → **Up and down blocks**: one block per point after the first, above the middle line when the point went up from the one before, below when it went down, a dash when flat. Green or red follows Higher is better, but the position alone tells the direction. Hover and the arrow keys say "up 4.1%" for each.
+
+Format → Trend → **Show a running total over the selected range**: the trend adds up the points through the range, so it ends at the big number. With Period, a week that straddles the range's start counts only its days in the range. A ratio runs as its parts (Profit so far over Sales so far). With the target as a line, you see when, or whether, the range reaches it; with the prior period on, the prior range's running total runs alongside.
+
+Format → Trend → **Long gaps in the dates** → Break the line: where weeks are missing (more than 1.5 times the usual step), the line stops instead of joining across them. A point left alone between two gaps gets a small dot.
+
+## Green or red by level
+
+Format → Style → Big number color → **Green or red by level**, then Good at and Warn at. The number turns green with a ✓ at or past Good at, and red with a ! at or past Warn at. Past means above when higher is better, below when lower is better. The levels are in the units the card shows: 12 for 12%. Screen readers hear "at or past the good level, $30.0K".
+
+## Rank, share, color sets and separators
+
+- Format → Style → One card per member → **Show each card's rank** ("#2 of 4", #1 is the best, so the smallest when lower is better) and **share of all** ("29% of all", for a value that adds up and isn't negative).
+- Format → Style → Colors: **Light**, **Tableau**, **Dark** and **High contrast** set all four colors at once. Each gives the number at least 7:1 contrast on its background, the label 4.5:1 and the trend 3:1.
+- Format → Number → **Separators**: Automatic follows Tableau's own format for Value (a workbook in German shows 1.234,5), or pick 1,234.5, 1.234,5, 1 234,5 or 1’234.5. Every number on the card follows, the change and the progress too. For euros after the number, set the currency symbol to nothing and the suffix to " €".
+
 ## Card touches
 
 - Format → Number → Label → **Subtitle**: a smaller line under the label. It can show parameter values, such as `{Start Date} to {End Date}`.
@@ -229,7 +278,7 @@ Your copy only changes when you copy newer files to it. The version shows on the
 
 ## Status
 
-Version 1.2. [CHANGELOG.md](CHANGELOG.md) lists every change.
+Version 1.3. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
 ## Privacy
 

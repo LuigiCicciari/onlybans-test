@@ -5,7 +5,7 @@
   const R = window.OBRollup;
   const SETTINGS_KEY = 'ob-config';
   // Semantic version (MAJOR.MINOR.PATCH); see CHANGELOG.md. The ?v= tags in the HTML are only for browser caches.
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   // Colorblind-safe good/bad colors from Totals Table's conditional formatting, distinct under protan, deutan and
   // tritan simulation. The green text is a shade darker here so it reads 5:1 or better on the green pill.
   const CF = {
@@ -34,10 +34,10 @@
       // change: how the change vs the prior period or target looks, a colored pill or colored text (both keep the arrow).
       // numColor: the big number in the text color, or in the first comparison's status color (the change keeps its arrow).
       // stripe: a bar down the card's left edge, in the accent color or the first comparison's status color.
-      style: { preset: 'card', layout: 'stacked', frame: 'card', align: 'left', accent: '#4e79a7', text: '#1f2328', muted: '#5b6470', background: '#ffffff', font: 'system', numberSize: 0, change: 'pill', numColor: 'text', stripe: 'none' },
+      style: { preset: 'card', layout: 'stacked', frame: 'card', align: 'left', accent: '#4e79a7', text: '#1f2328', muted: '#5b6470', background: '#ffffff', font: 'system', numberSize: 0, change: 'pill', numColor: 'text', stripe: 'none', goodAt: '', badAt: '' },
       // sub: a smaller line under the label, such as "{Start Date} to {End Date}".
       label: { show: true, text: '', sub: '' },
-      number: { format: 'auto', symbol: '$', decimals: '', abbrev: 'auto', prefix: '', suffix: '', multiply: 1, valueAdds: 'auto', divideAdds: 'auto', valueAddsFor: '', divideAddsFor: '' },
+      number: { format: 'auto', symbol: '$', decimals: '', abbrev: 'auto', prefix: '', suffix: '', multiply: 1, valueAdds: 'auto', divideAdds: 'auto', valueAddsFor: '', divideAddsFor: '', separators: 'auto' },
       // Target: none, a typed number, a parameter's value, or a field on the Tooltip tile (by its exact name).
       // tolerance: a change this small or smaller is neither better nor worse (0 is off). One value for every comparison
       // for now; toleranceFor(kind) is the one place that reads it, so separate prior and target values can come later.
@@ -50,7 +50,7 @@
       // zero: the trend's scale starts at zero instead of at its lowest point. Bars always start at zero.
       // avg: a trailing average over this many points (0 is off). ghost: the prior range laid over the current one.
       // targetLine: the target as a line, only where one target fits every point (a ratio or a value that doesn't add).
-      trend: { kind: 'area', fill: 'gradient', shade: true, dot: true, last: 0, startParam: '', level: 'auto', endParam: '', partial: 'show', extremes: false, zero: false, avg: 0, ghost: false, targetLine: false },
+      trend: { kind: 'area', fill: 'gradient', shade: true, dot: true, last: 0, startParam: '', level: 'auto', endParam: '', partial: 'show', extremes: false, zero: false, avg: 0, ghost: false, targetLine: false, cumulative: false, gaps: 'join' },
       // change: the second line also shows its own change vs the prior period, in gray (more or less of a base part
       // isn't good or bad by itself).
       parts: { show: 'none', text: '', change: false },
@@ -61,7 +61,12 @@
       // One card per member of a Detail field (field: its exact name; blank is off). sort: by the big number, by name or
       // in the sheet's order. max: at most this many cards. sameScale: every trend on one scale, so heights compare.
       // total: an "All" card first, from every row.
-      multi: { field: '', sort: 'value-desc', max: 12, sameScale: true, total: false }
+      // select: clicking a card selects its marks in Tableau, so the dashboard's actions (a filter on Select, say) run.
+      // rank: "#2 of 4" (by the big number; #1 is the best, so the lowest when lower is better). share: "29% of all",
+      // for a value that adds up.
+      multi: { field: '', sort: 'value-desc', max: 12, sameScale: true, total: false, select: false, rank: false, share: false },
+      // Plain lines about the trend's latest point: a record or a streak (sentence), and an unusual change (unusual).
+      insight: { sentence: false, unusual: false }
     };
   }
 
@@ -71,11 +76,12 @@
     'style.align': ['left', 'center'],
     'style.font': Object.keys(FONTS),
     'style.change': ['pill', 'text'],
-    'style.numColor': ['text', 'status'],
+    'style.numColor': ['text', 'status', 'rule'],
     'style.stripe': ['none', 'accent', 'status'],
     'number.format': ['auto', 'number', 'currency', 'percent'],
     'number.abbrev': ['auto', 'none', 'K', 'M', 'B'],
     'number.valueAdds': ['auto', 'yes', 'no'],
+    'number.separators': ['auto', 'comma-dot', 'dot-comma', 'space-comma', 'apostrophe-dot'],
     'number.divideAdds': ['auto', 'yes', 'no'],
     'compare.targetFrom': ['none', 'number', 'parameter', 'tooltip'],
     'compare.to': ['auto', 'prior', 'target', 'both', 'none'],
@@ -83,7 +89,8 @@
     'compare.show': ['auto', 'pct', 'diff', 'both'],
     'compare.targetMode': ['single', 'sum'],
     'compare.bigNumber': ['last', 'total'],
-    'trend.kind': ['area', 'line', 'bar', 'none'],
+    'trend.kind': ['area', 'line', 'bar', 'updown', 'none'],
+    'trend.gaps': ['join', 'break'],
     'trend.fill': ['gradient', 'solid', 'none'],
     'trend.level': ['auto', 'day', 'week', 'month', 'quarter', 'year'],
     'trend.partial': ['show', 'mark', 'off'],
@@ -330,14 +337,14 @@
       const n = Object.assign({}, this.cfg.number, fmt ? { format: fmt } : {});
       const ab = n.abbrev;
       const dec = n.decimals === '' ? null : Number(n.decimals);
-      const base = { abbrev: ab, decimals: dec, group: ',', decimal: '.', prefix: n.prefix, suffix: n.suffix };
+      const base = Object.assign({ abbrev: ab, decimals: dec, prefix: n.prefix, suffix: n.suffix }, this.seps());
       if (n.format === 'number') return base;
       if (n.format === 'currency') return Object.assign(base, { prefix: n.prefix + n.symbol });
       if (n.format === 'percent') return Object.assign(base, { percent: true });
       // Auto: a ratio has no Tableau format of its own; otherwise reuse the Value field's.
       const f = !this.data.has.divide && R.detectFormat(this.data.samples.value, (this.data.natives || {}).value);
       if (!f) return base;
-      return Object.assign({}, f, {
+      return Object.assign({}, f, n.separators && n.separators !== 'auto' ? this.seps() : {}, {
         abbrev: ab, decimals: dec, autoDecimals: f.abbrev ? null : f.decimals,
         prefix: n.prefix + f.prefix, suffix: f.suffix + n.suffix
       });
@@ -345,10 +352,24 @@
 
     partFormat(key) {
       const f = R.detectFormat(this.data.samples[key], (this.data.natives || {})[key]);
-      return f ? Object.assign({}, f, { abbrev: 'auto', decimals: null, autoDecimals: f.abbrev ? null : f.decimals }) : { abbrev: 'auto' };
+      const sep = this.cfg.number.separators && this.cfg.number.separators !== 'auto' ? this.seps() : null;
+      return f ? Object.assign({}, f, sep || {}, { abbrev: 'auto', decimals: null, autoDecimals: f.abbrev ? null : f.decimals }) : Object.assign({ abbrev: 'auto' }, this.seps());
     }
 
     fmt(v) { return R.formatNumber(v, this.valueFormat()); }
+
+    // Thousands and decimal separators. Automatic: those of Tableau's own format for Value (a workbook in German gives
+    // 1.234,5), else 1,234.5. Or one picked in Format, for every number on the card.
+    seps() {
+      const SEPS = { 'comma-dot': [',', '.'], 'dot-comma': ['.', ','], 'space-comma': ['\u202f', ','], 'apostrophe-dot': ['\u2019', '.'] };
+      const pick = SEPS[this.cfg.number.separators];
+      if (pick) return { group: pick[0], decimal: pick[1] };
+      const f = this.data && this.data.samples && R.detectFormat(this.data.samples.value, (this.data.natives || {}).value);
+      return f ? { group: f.group, decimal: f.decimal } : { group: ',', decimal: '.' };
+    }
+
+    // A percent change or share, in the card's separators: "36.6%" or "36,6%".
+    pct(v, decimals) { return R.formatNumber(v, Object.assign({ percent: true, decimals }, this.seps())); }
 
     // ---------- render ----------
 
@@ -394,7 +415,7 @@
       this.extras = null;
       // A card in a grid is labeled with its member, as is: a member's name is data, never a {parameter} to fill.
       const label = this.isChild ? this.memberName : c.label.show ? (this.fill(c.label.text) || this.defaultLabel()) : '';
-      const sub = this.fill(c.label.sub).trim();
+      const sub = this.isChild ? this.memberSub || '' : this.fill(c.label.sub).trim();
       const big = r.current.value != null ? this.fmt(r.current.value) : '–';
       const notes = [];
 
@@ -423,7 +444,7 @@
 
       // Progress toward the target, with pacing when the range's dates are known.
       const prog = c.progress.show ? this.progressInfo(r) : null;
-      const progress = prog && prog.html ? prog.html : '';
+      const progress = (prog && prog.html ? prog.html : '') + this.insightHtml(r);
 
       // The trend is on but has fewer than two points to draw. Authors get a note saying why; viewers get a plain line.
       const drawable = r.points.filter(p => p.value != null && isFinite(p.value)).length;
@@ -485,17 +506,22 @@
       const pad = layout === 'row' ? Math.max(6, Math.min(14, H * 0.14)) : Math.max(8, Math.min(18, Math.min(W, H) * 0.09));
       el.style.setProperty('--ob-pad', pad.toFixed(0) + 'px');
 
-      const aria = [label, sub, big].concat(pills.map(x => x.sr), [partsSr, prog && prog.sr, noTrend]).filter(Boolean).join(', ');
+      const ruleSr = c.style.numColor === 'rule' ? (this.ruleStatus(r.current.value) || {}).sr : '';
+      const aria = [label, sub, big + (ruleSr ? ', ' + ruleSr : '')].concat(pills.map(x => x.sr), [partsSr, prog && prog.sr, this.insightText, noTrend]).filter(Boolean).join(', ');
       // The big number and the stripe can take the first comparison's status color; the change keeps its arrow and
       // words, so the color is never the only sign.
       const status = s.numColor === 'status' || s.stripe === 'status' ? this.firstStatus(comps) : null;
-      const numStyle = s.numColor === 'status' && status && status !== 'neutral' ? ' style="color:' + this.statusColor(status) + '"' : '';
+      const rule = s.numColor === 'rule' ? this.ruleStatus(r.current.value) : null;
+      const numStyle = (s.numColor === 'status' && status && status !== 'neutral') ? ' style="color:' + this.statusColor(status) + '"'
+        : rule && rule.status !== 'neutral' ? ' style="color:' + this.statusColor(rule.status) + '"' : '';
+      // The rule's mark: ✓ at or past the good level, ! at or past the warning level, so color is never the only sign.
+      const ruleMark = rule && rule.status !== 'neutral' ? '<span class="ob-rule ob-rule-' + rule.status + '" aria-hidden="true" style="color:' + this.statusColor(rule.status) + '">' + (rule.status === 'good' ? '✓' : '!') + '</span>' : '';
       const stripeColor = s.stripe === 'accent' ? s.accent : s.stripe === 'status' ? (status && status !== 'neutral' ? CF.text[status] : s.muted) : '';
       const details = c.compare.details ? this.detailLines(r, comps, label, big) : null;
       const text = '<div class="ob-text' + (notes.length ? ' ob-has-note' : '') + '"' + (details ? ' tabindex="0"' : '') + '>' +
         (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') +
         (sub ? '<div class="ob-sub">' + esc(sub) + '</div>' : '') +
-        '<div class="ob-num" aria-hidden="true"' + numStyle + '>' + esc(big) + '</div>' +
+        '<div class="ob-num" aria-hidden="true"' + numStyle + '>' + esc(big) + ruleMark + '</div>' +
         ((layout !== 'row' || below) && pill ? '<div class="' + changeCls + '">' + pill + '</div>' : '') +
         (layout !== 'row' || below ? parts + progress : '') +
         // Long notes scroll inside a capped box, so they can't push the trend out of a small card.
@@ -508,7 +534,7 @@
       el.innerHTML = '<div class="ob-card' + (stripe ? ' ob-has-stripe' : '') + '" role="img" aria-label="' + esc(aria) + '">' + stripe + text + trend + right + '</div><div class="ob-tip" role="tooltip" hidden></div><div class="ob-sr ob-live" aria-live="polite"></div>' + tools;
       this.fitNumber();
       if (layout === 'row' && (pill || parts || progress) && !below && this.pillsCrowded()) return this.render(true);
-      if (showTrend && !trendGone) this.drawTrend(r);
+      if (showTrend && !trendGone) this.drawTrend(c.trend.cumulative && c.trend.kind !== 'updown' ? this.cumulate(r) : r);
       if (details) this.hoverDetails(details);
       this.wire();
     }
@@ -537,7 +563,13 @@
         k.cfg = JSON.parse(JSON.stringify(c));
         k.cfg.label = Object.assign(k.cfg.label, { show: true, sub: '' });
         k.memberName = name;
-        k.data = Object.assign({}, d, { rows, rowCount: rows.length, has: Object.assign({}, d.has, { group: false }) });
+        // Each card's own number format, from its own rows: one card per measure (Measure Names on Detail) keeps
+        // Sales in dollars and Quantity as a count.
+        const own = rows.find(x => x.fmt != null);
+        const samples = own ? Object.assign({}, d.samples, { value: own.fmt }) : d.samples;
+        const natives = own ? Object.assign({}, d.natives, { value: own.num }) : d.natives;
+        k.data = Object.assign({}, d, { rows, rowCount: rows.length, samples, natives, has: Object.assign({}, d.has, { group: false }) });
+        k.tuples = rows.map(x => x.tuple).filter(t => t != null);
         const out = k.compute();
         k.sortValue = out.r.current.value;
         k.points = out.r.points;
@@ -550,13 +582,29 @@
       if (sort === 'name') kids.sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
       else if (sort !== 'data') kids.sort((a, b) => (val(a) == null) - (val(b) == null) || (sort === 'value-asc' ? val(a) - val(b) : val(b) - val(a)));
       const totalCount = kids.length;
+      // Rank and share, over every member (not only those shown).
+      if (c.multi.rank || c.multi.share) {
+        const lower = c.compare.better === 'lower';
+        const ranked = kids.filter(k => val(k) != null).slice().sort((a, b) => lower ? val(a) - val(b) : val(b) - val(a));
+        const n = this.cfg.number;
+        const adds = !d.has.divide && this.adds(n.valueAdds, n.valueAddsFor, d.fields.value.name);
+        const whole = ranked.reduce((t, k) => t + val(k), 0);
+        const canShare = c.multi.share && adds && whole > 0 && ranked.every(k => val(k) >= 0);
+        kids.forEach(k => {
+          const bits = [];
+          const i = ranked.indexOf(k);
+          if (c.multi.rank && i >= 0) bits.push('#' + (i + 1) + ' of ' + ranked.length);
+          if (canShare && val(k) != null) bits.push(this.pct(val(k) / whole, val(k) / whole < 0.1 ? 1 : 0) + ' of all');
+          k.memberSub = bits.join(' · ');
+        });
+      }
       if (c.multi.total) kids.unshift(make('All', d.rows));
       const label = c.label.show ? (this.fill(c.label.text) || this.defaultLabel()) : '';
       const sub = this.fill(c.label.sub).trim();
       const header = label || sub ? '<div class="ob-multi-head">' + (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') + (sub ? '<div class="ob-sub">' + esc(sub) + '</div>' : '') + '</div>' : '';
       const notes = [];
       if (this.authoring && d.unresolved && d.unresolved.length) notes.push('A field on the Marks card wasn\'t found in the sheet\'s data. The first card lists which.');
-      el.innerHTML = '<div class="ob-multi-wrap">' + header + '<div class="ob-grid" role="list" aria-label="' + esc(label || 'Cards') + '"></div><div class="ob-more" hidden></div></div><div class="ob-tip" role="tooltip" hidden></div>' + tools;
+      el.innerHTML = '<div class="ob-multi-wrap">' + header + '<div class="ob-grid" role="list" aria-label="' + esc(label || 'Cards') + '"></div><div class="ob-more" hidden></div><div class="ob-sr ob-multi-live" aria-live="polite"></div></div><div class="ob-tip" role="tooltip" hidden></div>' + tools;
       const grid = el.querySelector('.ob-grid');
       const more = el.querySelector('.ob-more');
       const GAP = 8, row = s.layout === 'row';
@@ -594,12 +642,20 @@
       grid.style.gridAutoRows = Math.floor(lay.ch) + 'px';
       // Every trend on one scale, so a taller line means a bigger number across the cards.
       let shared = null;
-      if (c.multi.sameScale) {
+      // Measures (Measure Names on Detail) are in different units, so each trend keeps its own scale.
+      const measures = /^measure names$/i.test(String(c.multi.field).trim());
+      if (c.multi.sameScale && !measures) {
         const vals = [];
         kids.forEach(k => k.points.forEach(p => { if (p.value != null && isFinite(p.value)) vals.push(p.value); }));
         if (vals.length) shared = { lo: Math.min.apply(null, vals), hi: Math.max.apply(null, vals) };
       }
-      grid.innerHTML = kids.map(() => '<div class="ob-cell" role="listitem"><div class="ob-cellroot"></div></div>').join('');
+      const pick = c.multi.select;
+      const isAll = k => c.multi.total && k === kids[0];
+      this.picked = this.picked || new Set();
+      // Members no longer in the data can't stay picked.
+      for (const name of Array.from(this.picked)) if (!groups.has(name)) this.picked.delete(name);
+      grid.innerHTML = kids.map(k => '<div class="ob-cell' + (pick ? ' ob-pickable' : '') + (pick && this.picked.has(k.name) && !isAll(k) ? ' ob-picked' : '') + '" role="listitem"' +
+        (pick ? ' tabindex="0" aria-pressed="' + (this.picked.has(k.name) && !isAll(k)) + '"' : '') + '><div class="ob-cellroot"></div></div>').join('');
       const roots = grid.querySelectorAll('.ob-cellroot');
       kids.forEach((k, i) => {
         k.root = roots[i];
@@ -610,14 +666,51 @@
       });
       if (notes.length && this.authoring) more.insertAdjacentHTML('beforebegin', '<div class="ob-note">' + notes.map(esc).join('<br>') + '</div>');
       this.kids = kids;
+      if (pick) this.wirePick(grid, kids, isAll);
       this.wire();
+    }
+
+    // Clicking a card in the grid selects its marks in Tableau, which runs the dashboard's actions. Click it again, the
+    // All card, or the empty space to clear. Ctrl or Cmd adds or removes a card. Enter or Space does the same as a
+    // click; Escape clears.
+    wirePick(grid, kids, isAll) {
+      const cells = Array.from(grid.querySelectorAll('.ob-cell'));
+      const send = () => {
+        const ids = [];
+        kids.forEach(k => { if (!isAll(k) && this.picked.has(k.name)) ids.push(...k.tuples); });
+        const opt = (tableau.SelectOptions && tableau.SelectOptions.Simple) || 'select-options-simple';
+        cells.forEach((el, i) => { const on = !isAll(kids[i]) && this.picked.has(kids[i].name); el.classList.toggle('ob-picked', on); el.setAttribute('aria-pressed', on); });
+        const live = this.root.querySelector('.ob-multi-live');
+        if (live) live.textContent = this.picked.size ? 'Selected: ' + Array.from(this.picked).join(', ') : 'Selection cleared';
+        try {
+          const p = this.ws.selectTuplesAsync(ids, opt);
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) { /* this Tableau can't select from an extension */ }
+      };
+      const toggle = (i, add) => {
+        const k = kids[i];
+        if (isAll(k)) this.picked.clear();
+        else if (add) { if (this.picked.has(k.name)) this.picked.delete(k.name); else this.picked.add(k.name); }
+        else if (this.picked.has(k.name) && this.picked.size === 1) this.picked.clear();
+        else { this.picked.clear(); this.picked.add(k.name); }
+        send();
+      };
+      cells.forEach((el, i) => {
+        el.addEventListener('click', e => toggle(i, e.ctrlKey || e.metaKey));
+        el.addEventListener('keydown', e => {
+          if (e.target !== el) return;
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(i, e.ctrlKey || e.metaKey); }
+          else if (e.key === 'Escape' && this.picked.size) { this.picked.clear(); send(); }
+        });
+      });
+      grid.addEventListener('click', e => { if (e.target === grid && this.picked.size) { this.picked.clear(); send(); } });
     }
 
     // Compact row: whether the change pills, their words or the second line run past the card's edge or into the number.
     pillsCrowded() {
       const card = this.root.querySelector('.ob-card').getBoundingClientRect();
       const num = this.root.querySelector('.ob-num').getBoundingClientRect();
-      return Array.from(this.root.querySelectorAll('.ob-right .ob-pill, .ob-right .ob-ctx, .ob-right .ob-parts, .ob-right .ob-progress-text')).some(p => {
+      return Array.from(this.root.querySelectorAll('.ob-right .ob-pill, .ob-right .ob-ctx, .ob-right .ob-parts, .ob-right .ob-progress-text, .ob-right .ob-insight > div')).some(p => {
         const b = p.getBoundingClientRect();
         return b.right > card.right + 0.5 || b.left < num.right - 0.5;
       });
@@ -633,7 +726,7 @@
       const cls = R.classify(ch, { better: c.compare.better, tolerance: tol, points: !!vf.percent });
       const status = cls.status;
       const sym = ch.dir > 0 ? '▲' : ch.dir < 0 ? '▼' : '–';
-      const pctTxt = ch.pct == null ? '' : R.formatNumber(Math.abs(ch.pct), { percent: true, decimals: Math.abs(ch.pct) < 0.1 ? 1 : (Math.abs(ch.pct) >= 10 ? 0 : 1) });
+      const pctTxt = ch.pct == null ? '' : this.pct(Math.abs(ch.pct), Math.abs(ch.pct) < 0.1 ? 1 : (Math.abs(ch.pct) >= 10 ? 0 : 1));
       // A percentage KPI changes by points: 12.7% vs 9.1% is "+3.6 pts", not "+39.6%".
       // The arrow carries the sign, so the amounts are shown without one.
       const ad = Math.abs(ch.diff);
@@ -661,7 +754,7 @@
       const ch = R.change(key === 'divide' ? r.current.den : r.current.num, key === 'divide' ? r.prior.den : r.prior.num);
       if (!ch || ch.pct == null) return null;
       const a = Math.abs(ch.pct);
-      const pct = R.formatNumber(a, { percent: true, decimals: a < 0.1 ? 1 : (a >= 10 ? 0 : 1) });
+      const pct = this.pct(a, a < 0.1 ? 1 : (a >= 10 ? 0 : 1));
       const sym = ch.dir > 0 ? '▲' : ch.dir < 0 ? '▼' : '–';
       const word = ch.dir > 0 ? 'up ' + pct : ch.dir < 0 ? 'down ' + pct : 'no change';
       const ctx = r.mode === 'last' ? 'vs previous' : 'vs prior period';
@@ -676,7 +769,7 @@
       if (cur == null || !isFinite(cur)) return null;
       if (tgt == null || !isFinite(tgt) || tgt === 0) return { note: this.authoring ? 'Progress toward the target needs a target that isn\'t 0: set one in Format → Comparison.' : '' };
       const share = cur / tgt;
-      const pctTxt = v => R.formatNumber(v, { percent: true, decimals: 0 });
+      const pctTxt = v => this.pct(v, 0);
       const fill = Math.max(0, Math.min(1, share));
       // Pacing: how far through the range "now" is.
       let pace = null, paceNote = '';
@@ -708,7 +801,7 @@
       if (proj != null) {
         const ch = R.change(proj, tgt);
         const sym = ch.dir > 0 ? '▲' : ch.dir < 0 ? '▼' : '–';
-        const a = ch.pct == null ? '' : R.formatNumber(Math.abs(ch.pct), { percent: true, decimals: 0 });
+        const a = ch.pct == null ? '' : this.pct(Math.abs(ch.pct), 0);
         projTxt = 'On pace for ' + this.fmt(proj) + (a ? ' (' + sym + ' ' + a + ' vs target)' : '');
         sr.push('on pace for ' + this.fmt(proj) + (a ? ', ' + a + (ch.dir > 0 ? ' above' : ch.dir < 0 ? ' below' : ' at') + ' target' : ''));
       }
@@ -719,6 +812,56 @@
         '<div class="ob-track" aria-hidden="true"><span class="ob-fill" style="width:' + (fill * 100).toFixed(2) + '%"></span>' + mark + '</div>' +
         '<div class="ob-progress-text" aria-hidden="true">' + esc(line) + (projTxt ? '<br>' + esc(projTxt) : '') + '</div></div>';
       return { html, sr: sr.join(', '), note: this.authoring ? paceNote : '', pace, proj, share };
+    }
+
+    // The big number against the levels set in Format: { status: 'good' | 'bad' | 'neutral', sr }. With Higher is
+    // better, good is at or above Good at and bad at or below Warn at; with Lower is better, the other way round. The
+    // levels are in the units the card shows (a percentage as 12 for 12%).
+    ruleStatus(v) {
+      const s = this.cfg.style;
+      if (v == null || !isFinite(v)) return null;
+      const lvl = x => (x === '' || x == null || !isFinite(Number(x)) ? null : Number(x) / (this.valueFormat().percent ? 100 : 1));
+      const good = lvl(s.goodAt), bad = lvl(s.badAt);
+      const lower = this.cfg.compare.better === 'lower';
+      const past = (a, b) => (lower ? a <= b : a >= b);
+      const under = (a, b) => (lower ? a >= b : a <= b);
+      if (good != null && past(v, good)) return { status: 'good', sr: 'at or past the good level, ' + this.fmt(good) };
+      if (bad != null && under(v, bad)) return { status: 'bad', sr: 'at or past the warning level, ' + this.fmt(bad) };
+      return { status: 'neutral', sr: '' };
+    }
+
+    // The lines about the latest point, as HTML; their words go to screen readers through this.insightText.
+    // "Dec 20, 2020 was the lowest since Aug 30, 2020." / "Dec 20, 2020: 3rd drop in a row." /
+    // "! Dec 20, 2020: an unusual drop, about 4 times the usual change." The ! and the words carry the meaning.
+    insightHtml(r) {
+      this.insightText = '';
+      const o = this.cfg.insight;
+      if (!(o.sentence || o.unusual) || !this.data.has.date) return '';
+      // About the big number's range: with Period, the trend up to its last point in the selected range, never the
+      // weeks after it. A period known to be partial (cut by the range) is skipped: a short week isn't a real low.
+      let pts = r.points;
+      if (this.data.has.period) {
+        let lastCur = -1;
+        pts.forEach((p, i) => { if (p.cur) lastCur = i; });
+        if (lastCur >= 0) pts = pts.slice(0, lastCur + 1);
+      }
+      const ins = R.insight(pts, { skipPartial: true });
+      if (!ins) return '';
+      const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      const lines = [];
+      if (o.sentence) {
+        if (ins.record) {
+          const w = ins.record.kind === 'high' ? 'highest' : 'lowest';
+          lines.push({ text: ins.at + ' was the ' + w + (ins.record.since ? ' since ' + ins.record.since : ' in the trend') + '.' });
+        } else if (ins.streak) lines.push({ text: ins.at + ': ' + ord(ins.streak.n) + (ins.streak.dir > 0 ? ' rise' : ' drop') + ' in a row.' });
+      }
+      if (o.unusual && ins.unusual) {
+        const t = ins.unusual.times;
+        lines.push({ flag: true, text: ins.at + ': an unusual ' + (ins.unusual.dir > 0 ? 'rise' : 'drop') + ', about ' + (t >= 10 ? String(Math.round(t)) : t.toFixed(1).replace(/\.0$/, '').replace('.', this.seps().decimal)) + ' times the usual change.' });
+      }
+      if (!lines.length) return '';
+      this.insightText = lines.map(l => (l.flag ? 'Unusual: ' : '') + l.text).join(' ');
+      return '<div class="ob-insight" aria-hidden="true">' + lines.map(l => '<div' + (l.flag ? ' class="ob-flag"><b>!</b> ' : '>') + esc(l.text) + '</div>').join('') + '</div>';
     }
 
     // Whether one target fits every trend point: a ratio, or a value that doesn't add up across rows. A total's target
@@ -755,7 +898,7 @@
         const ch = x.ch;
         const sign = ch.dir > 0 ? '+' : ch.dir < 0 ? '−' : '';
         const diff = vf.percent ? R.formatNumber(Math.abs(ch.diff), Object.assign({}, vf, { suffix: '' })).replace(/%$/, '') + ' pts' : this.fmt(Math.abs(ch.diff));
-        const pct = ch.pct == null || vf.percent ? '' : ' (' + sign + R.formatNumber(Math.abs(ch.pct), { percent: true, decimals: 1 }) + ')';
+        const pct = ch.pct == null || vf.percent ? '' : ' (' + sign + this.pct(Math.abs(ch.pct), 1) + ')';
         out.push(name + ': ' + this.fmt(x.cmp) + ', change ' + sign + diff + pct);
       });
       if (this.cfg.parts.show !== 'none') {
@@ -836,9 +979,11 @@
       // Extra lines: a trailing average, the prior range laid over the current one, and the target. They widen the
       // scale only when they are on, so they are never cut off.
       const ok = v => v != null && isFinite(v);
-      const avgVals = t.avg >= 2 ? R.movingAverage(pts, t.avg, this.data.has.divide, this.cfg.number.multiply) : null;
+      if (t.kind === 'updown') return this.drawUpDown(box, pts, w, h, top, s);
+      const avgVals = t.avg >= 2 && !r.cumulative ? R.movingAverage(pts, t.avg, this.data.has.divide, this.cfg.number.multiply) : null;
       const ghost = t.ghost ? (r.ghost || []).filter(g => ok(g.value) && g.at < pts.length) : [];
-      const tgt = t.targetLine && this.targetFitsPoints() && ok(r.target) ? r.target : null;
+      // A running total ends at the range's total, so a total's target fits it as a line too.
+      const tgt = t.targetLine && (r.cumulative ? !!this.data.has.value : this.targetFitsPoints()) && ok(r.target) ? r.target : null;
       const extra = (avgVals || []).filter(ok).concat(ghost.map(g => g.value), tgt != null ? [tgt] : []);
       // A legend strip above the trend names the extra lines, when the trend is tall enough to spare it.
       const keys = [];
@@ -885,8 +1030,19 @@
       const xy = i => x(i).toFixed(1) + ',' + y(pts[i].value).toFixed(1);
       // A missing value breaks the line rather than dropping to zero. With Mark partial periods, a line into or out
       // of a partial point is dashed, so the shape doesn't rest on color.
+      // Break at long gaps: when on, a point more than 1.5 times the usual step after the one before starts a new line
+      // (no data for the weeks between, rather than a straight line drawn across them). Needs dates on every point.
+      const gapAt = new Set();
+      if (t.gaps === 'break' && byTime && pts.length > 2) {
+        const steps = [];
+        for (let i = 1; i < pts.length; i++) steps.push(pts[i].t - pts[i - 1].t);
+        const sorted = steps.slice().sort((a, b) => a - b);
+        const med = sorted[Math.floor((sorted.length - 1) / 2)];
+        steps.forEach((st, k) => { if (med > 0 && st > 1.5 * med) gapAt.add(k + 1); });
+      }
       pts.forEach((p, i) => {
         if (p.value == null || !isFinite(p.value)) { prev = -1; return; }
+        if (gapAt.has(i)) prev = -1;
         if (prev >= 0) {
           const seg = ' M' + xy(prev) + ' L' + xy(i);
           if (mark && (pts[prev].partial || p.partial)) dash += seg; else path += seg;
@@ -903,8 +1059,10 @@
         const close = (a, b) => ' L' + x(b).toFixed(1) + ',' + base + ' L' + x(a).toFixed(1) + ',' + base + ' Z';
         pts.forEach((p, i) => {
           const ok = p.value != null && isFinite(p.value);
+          // A run of one point has no area to fill.
+          if (ok && gapAt.has(i) && segStart >= 0) { if (i - 1 > segStart) area += seg + close(segStart, i - 1); seg = ''; segStart = -1; }
           if (ok) { seg += (segStart < 0 ? ' M' : ' L') + x(i).toFixed(1) + ',' + y(p.value).toFixed(1); if (segStart < 0) segStart = i; }
-          if ((!ok || i === pts.length - 1) && segStart >= 0) { const end = ok ? i : i - 1; area += seg + close(segStart, end); seg = ''; segStart = -1; }
+          if ((!ok || i === pts.length - 1) && segStart >= 0) { const end = ok ? i : i - 1; if (end > segStart || !gapAt.size) area += seg + close(segStart, end); seg = ''; segStart = -1; }
         });
       }
       let svg = '<svg class="ob-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">';
@@ -956,6 +1114,11 @@
         avgVals.forEach((v, i) => { if (ok(v)) { ap += (pen ? ' L' : ' M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; } else pen = false; });
         if (ap) svg += '<path class="ob-avg" d="' + ap.trim() + '" fill="none" style="stroke:var(--ob-muted)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>';
       }
+      // A point cut off on both sides by gaps would draw nothing: it gets a small dot of its own.
+      if (gapAt.size && !bars) pts.forEach((p, i) => {
+        const has = j => j >= 0 && j < pts.length && pts[j].value != null && isFinite(pts[j].value);
+        if (has(i) && (gapAt.has(i) || !has(i - 1)) && (gapAt.has(i + 1) || !has(i + 1)) && i !== last) svg += '<circle class="ob-lone" cx="' + x(i).toFixed(1) + '" cy="' + y(p.value).toFixed(1) + '" r="2" fill="' + accent + '"/>';
+      });
       if (t.dot && last >= 0 && !bars) svg += '<circle class="ob-dot" cx="' + x(last).toFixed(1) + '" cy="' + y(pts[last].value).toFixed(1) + '" r="3.5" style="fill:var(--ob-bg)" stroke="' + accent + '" stroke-width="2"/>';
       svg += '<circle class="ob-hover" r="4" fill="' + accent + '" visibility="hidden"/></svg>';
       // Behind the number the legend sits at the bottom corner; on a short trend it is left out (hover still names them).
@@ -965,6 +1128,69 @@
       this.hoverTrend(box, pts, x, y, ext);
     }
 
+    // The running total over the big number's range: with Period, only the points in the selected range; otherwise
+    // every point. A ratio runs as its parts (total top so far over total bottom so far). The prior period overlay
+    // runs the same way, so the two lines race. Returns a copy of r with cumulative: true.
+    cumulate(r) {
+      const mult = this.cfg.number.multiply;
+      const ratio = this.data.has.divide;
+      let a = 0, b = r.points.length - 1;
+      if (this.data.has.period && r.points.some(p => p.cur)) {
+        a = r.points.findIndex(p => p.cur);
+        for (let i = r.points.length - 1; i >= 0; i--) if (r.points[i].cur) { b = i; break; }
+      }
+      // With Period, a week that straddles the range's start or end counts only its days in the range, so the line
+      // ends at the big number.
+      const byCur = this.data.has.period && a <= b && r.points[a].cur;
+      let n = 0, d = 0, gn = 0;
+      const points = r.points.slice(a, b + 1).map(p => {
+        const pn = byCur ? p.curNum : p.num, pd = byCur ? p.curDen : p.den;
+        if (pn != null && isFinite(pn)) n += pn;
+        if (ratio && pd != null && isFinite(pd)) d += pd;
+        const value = ratio ? (d ? n / d * mult : null) : n * mult;
+        return Object.assign({}, p, { value });
+      });
+      const ghost = (r.ghost || []).filter(g => g.at >= a && g.at <= b).sort((x, y) => x.at - y.at)
+        .map(g => { if (g.value != null && isFinite(g.value)) gn += g.value; return Object.assign({}, g, { at: g.at - a, value: gn }); });
+      return Object.assign({}, r, { points, ghost: ratio ? [] : ghost, cumulative: true });
+    }
+
+    // Up and down blocks: one per point after the first, above the middle line when the point went up from the one
+    // before, below when it went down, a short dash when flat. Position carries the direction; green or red (following
+    // Higher is better) only repeats it. Hover and the keyboard read each change.
+    drawUpDown(box, pts, w, h, top, s) {
+      const ok = v => v != null && isFinite(v);
+      const edge = s.frame === 'card' && s.layout !== 'row';
+      const padX = edge ? 6 : 2;
+      const slot = (w - 2 * padX) / pts.length;
+      const bw = Math.max(2, Math.min(24, slot * 0.7));
+      const mid = top + (h - top) / 2;
+      const bh = Math.max(3, Math.min(14, (h - top) / 2 - 3));
+      const x = i => padX + slot * (i + 0.5);
+      const tol = this.toleranceFor('prior');
+      const vf = this.valueFormat();
+      let svg = '<svg width="' + w + '" height="' + h + '" aria-hidden="true"><line class="ob-mid" x1="' + padX + '" x2="' + (w - padX) + '" y1="' + mid.toFixed(1) + '" y2="' + mid.toFixed(1) + '" style="stroke:var(--ob-muted)" stroke-width="1" stroke-opacity="0.45"/>';
+      const moves = [];
+      let up = 0, down = 0;
+      for (let i = 1; i < pts.length; i++) {
+        if (!ok(pts[i].value) || !ok(pts[i - 1].value)) continue;
+        const ch = R.change(pts[i].value, pts[i - 1].value);
+        const cls = R.classify(ch, { better: this.cfg.compare.better, tolerance: tol, points: !!vf.percent });
+        const color = this.statusColor(cls.status);
+        const xi = (x(i) - bw / 2).toFixed(1);
+        if (ch.dir > 0) { up++; svg += '<rect class="ob-ud ob-up" x="' + xi + '" y="' + (mid - bh - 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5" fill="' + color + '"/>'; }
+        else if (ch.dir < 0) { down++; svg += '<rect class="ob-ud ob-down" x="' + xi + '" y="' + (mid + 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5" fill="' + color + '"/>'; }
+        else svg += '<rect class="ob-ud ob-flat" x="' + xi + '" y="' + (mid - 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="2" fill="' + color + '"/>';
+        moves[i] = ch;
+      }
+      svg += '<circle class="ob-hover" r="3" fill="' + s.accent + '" visibility="hidden"/></svg>';
+      box.innerHTML = svg;
+      this.extras = { updown: moves };
+      this.hoverTrend(box, pts, x, () => mid, null);
+      const n = up + down;
+      if (box.getAttribute('aria-label')) box.setAttribute('aria-label', box.getAttribute('aria-label').replace(/^Trend, \d+ points\. /, 'Trend as up and down blocks: up ' + up + ' time' + (up === 1 ? '' : 's') + ', down ' + down + ' of ' + n + '. '));
+    }
+
     // What hovering or the keyboard says about a point: "partial: Dec 9 to 12", "highest", "tied lowest".
     pointNotes(p, i, ext) {
       const out = [];
@@ -972,6 +1198,9 @@
       if (ext && ext.hiAt.indexOf(i) >= 0) out.push((ext.hiAt.length > 1 ? 'tied ' : '') + 'highest');
       if (ext && ext.loAt.indexOf(i) >= 0) out.push((ext.loAt.length > 1 ? 'tied ' : '') + 'lowest');
       const xs = this.extras || {};
+      const ud = xs.updown && xs.updown[i];
+      if (ud) out.push(ud.dir > 0 ? 'up' + (ud.pct != null ? ' ' + this.pct(Math.abs(ud.pct), 1) : '') : ud.dir < 0 ? 'down' + (ud.pct != null ? ' ' + this.pct(Math.abs(ud.pct), 1) : '') : 'no change');
+      if (this.cfg.trend.cumulative && this.cfg.trend.kind !== 'updown') out.push('running total');
       const g = (xs.ghost || []).find(q => q.at === i);
       if (g) out.push('prior period ' + g.label + ': ' + this.fmt(g.value));
       if (xs.avg && xs.avg[i] != null && isFinite(xs.avg[i])) out.push(this.cfg.trend.avg + '-point average ' + this.fmt(xs.avg[i]));

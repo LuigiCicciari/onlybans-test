@@ -81,7 +81,22 @@
     });
   }
 
+  // Color sets. Each passes 7:1 for the number on its background, 4.5:1 for the label and 3:1 for the trend.
+  const THEMES = [
+    { id: 'light', name: 'Light', c: { accent: '#4e79a7', text: '#1f2328', muted: '#5b6470', background: '#ffffff' } },
+    { id: 'tableau', name: 'Tableau', c: { accent: '#4e79a7', text: '#333333', muted: '#5f5f5f', background: '#ffffff' } },
+    { id: 'dark', name: 'Dark', c: { accent: '#7fb2e5', text: '#f0f3f6', muted: '#aab4bf', background: '#1f2328' } },
+    { id: 'contrast', name: 'High contrast', c: { accent: '#1d4f91', text: '#000000', muted: '#333a42', background: '#ffffff' } }
+  ];
+
+  function renderThemes() {
+    $('themes').innerHTML = THEMES.map(t => '<button type="button" class="theme" data-theme="' + t.id + '" style="background:' + t.c.background + ';color:' + t.c.text + '">' +
+      '<span class="theme-dot" style="background:' + t.c.accent + '"></span>' + esc(t.name) + '</button>').join('');
+  }
+
   function onColor(e) {
+    const th = e.target.closest('.theme');
+    if (th) { const t = THEMES.find(x => x.id === th.dataset.theme); if (t) { Object.assign(cfg.style, t.c); renderColors(); } return; }
     const ctl = e.target.closest('.colorctl');
     if (!ctl) return;
     const k = ctl.dataset.key;
@@ -167,6 +182,12 @@
     $('multiMax').value = cfg.multi.max;
     $('multiScale').checked = cfg.multi.sameScale;
     $('multiTotal').checked = cfg.multi.total;
+    $('multiSelect').checked = cfg.multi.select;
+    $('separators').value = cfg.number.separators;
+    $('goodAt').value = cfg.style.goodAt;
+    $('badAt').value = cfg.style.badAt;
+    $('multiRank').checked = cfg.multi.rank;
+    $('multiShare').checked = cfg.multi.share;
     [['progStart', 'startParam', 'Not set'], ['progEnd', 'endParam', 'Not set'], ['progAsOf', 'asOfParam', 'Today']].forEach(([id, key, blank]) => {
       fillOptions(id, info.dateParams, cfg.progress[key], '');
       if (!$(id).options[0] || $(id).options[0].value !== '') $(id).insertAdjacentHTML('afterbegin', '<option value=""></option>');
@@ -174,6 +195,10 @@
       $(id).value = cfg.progress[key];
     });
     $('trendGhost').checked = cfg.trend.ghost;
+    $('trendCumulative').checked = cfg.trend.cumulative;
+    $('trendGaps').value = cfg.trend.gaps;
+    $('insightSentence').checked = cfg.insight.sentence;
+    $('insightUnusual').checked = cfg.insight.unusual;
     $('trendTarget').checked = cfg.trend.targetLine;
     $('trendLast').value = cfg.trend.last;
     fillOptions('trendStart', info.dateParams, cfg.trend.startParam, '');
@@ -193,6 +218,7 @@
       : 'Automatic can\'t tell from ' + lvName + ' (a calculation, for example). Pick it here so the period that holds the start date stays.';
     renderGallery();
     renderColors();
+    renderThemes();
     dim();
   }
 
@@ -249,6 +275,10 @@
     const av = Math.floor(Number($('trendAvg').value));
     cfg.trend.avg = av >= 2 ? Math.min(av, 52) : 0;
     cfg.trend.ghost = $('trendGhost').checked;
+    cfg.trend.cumulative = $('trendCumulative').checked;
+    cfg.trend.gaps = $('trendGaps').value;
+    cfg.insight.sentence = $('insightSentence').checked;
+    cfg.insight.unusual = $('insightUnusual').checked;
     cfg.progress.show = $('progressShow').checked;
     cfg.multi.field = $('multiField').value;
     cfg.multi.sort = $('multiSort').value;
@@ -256,6 +286,12 @@
     cfg.multi.max = mx >= 1 ? Math.min(mx, 60) : 12;
     cfg.multi.sameScale = $('multiScale').checked;
     cfg.multi.total = $('multiTotal').checked;
+    cfg.multi.select = $('multiSelect').checked;
+    cfg.number.separators = $('separators').value;
+    cfg.style.goodAt = $('goodAt').value.trim();
+    cfg.style.badAt = $('badAt').value.trim();
+    cfg.multi.rank = $('multiRank').checked;
+    cfg.multi.share = $('multiShare').checked;
     cfg.progress.startParam = $('progStart').value;
     cfg.progress.endParam = $('progEnd').value;
     cfg.progress.asOfParam = $('progAsOf').value;
@@ -286,9 +322,13 @@
     set('trendZero', noTrend || bars);
     ['trendShade', 'trendDot', 'trendExtremes', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial', 'trendAvg'].forEach(id => set(id, noTrend));
     set('trendGhost', noTrend || !info.has.period);
+    ['goodAt', 'badAt'].forEach(id => set(id, $('numColor').value !== 'rule'));
+    set('trendCumulative', noTrend || $('trendKind').value === 'updown');
+    set('trendGaps', noTrend || ['bar', 'updown'].includes($('trendKind').value));
+    ['insightSentence', 'insightUnusual'].forEach(id => set(id, !info.has.date));
     set('trendTarget', noTrend || $('targetFrom').value === 'none');
     set('progressShow', $('targetFrom').value === 'none');
-    ['multiSort', 'multiMax', 'multiScale', 'multiTotal'].forEach(id => set(id, !$('multiField').value));
+    ['multiSort', 'multiMax', 'multiScale', 'multiTotal', 'multiSelect', 'multiRank', 'multiShare'].forEach(id => set(id, !$('multiField').value));
     ['progStart', 'progEnd', 'progAsOf'].forEach(id => set(id, $('targetFrom').value === 'none' || !$('progressShow').checked));
     set('trendEnd', noTrend || $('trendPartial').value === 'show');
     const tf = $('targetFrom').value;

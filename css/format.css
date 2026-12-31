@@ -49,3 +49,7 @@ input[type="number"] { width: 80px; padding: 4px 6px; border: 1px solid #c9ced4;
 .colorctl .swatch[aria-pressed="true"] { outline: 2px solid #1f6feb; outline-offset: 1px; }
 .colorctl input[type="text"] { width: 82px; font-family: Consolas, monospace; font-size: 12px; }
 .colorctl input.bad { border-color: #cf222e; }
+.themes { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.theme { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #d1d9e0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.theme:focus-visible { outline: 2px solid #0969da; outline-offset: 1px; }
+.theme-dot { width: 10px; height: 10px; border-radius: 50%; }
