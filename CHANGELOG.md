@@ -16,7 +16,7 @@ Everything new is off until you turn it on. Viewers see existing cards exactly a
 - Trend → Long gaps in the dates → Break the line.
 - Style → Big number color → Green or red by level, with Good at and Warn at, a ✓ or ! and screen-reader words.
 - Style → Colors: Light, Tableau, Dark and High contrast sets, each checked for contrast.
-- Number → Separators: Automatic (from Tableau's format), 1,234.5, 1.234,5, 1 234,5 or 1’234.5, for every number on the card.
+- Number → Separators: As Tableau formats Value (everywhere), 1,234.5, 1.234,5, 1 234,5 or 1’234.5, for every number on the card. Automatic, the default, keeps cards as they were.
 
 ## 1.2.0 (2026-12-28)
 
@@ -31,7 +31,7 @@ Everything new is off until you turn it on. Viewers see existing cards exactly a
 - Format → Trend → Show the prior period over the current one: the prior range's points, dashed, lined up point by point. Needs Period.
 - Format → Trend → Show the target as a line, for a ratio or a value that doesn't add up. A total gets an author note instead.
 - A small legend names those lines; hover, the arrow keys and screen readers include their values.
-- Format → Comparison → Show progress toward the target: a bar and "71% of $50.0K target". With the range's start and end date parameters, a tick for how much of the range has passed and, for a total, "On pace for". As of can be today or a date parameter.
+- Format → Comparison → Show progress toward the target: a bar and "71% of $50.0K target". With the range's start and end date parameters, and for a total, a tick for how much of the range has passed and "On pace for". As of can be today or a date parameter.
 - Format → Style → One card per member: with a field on the Detail tile, a grid of cards, one per member, each a full card. Order, at most, one scale for every trend, and an All card. Cards that would be too small to read are left out, with "Showing 2 of 4".
 - Format → Number → Label → Subtitle, which can show parameter values.
 - Format → Comparison → Show the compared value, and Show details on hover (current, prior and target with each change; Tab reaches it too).

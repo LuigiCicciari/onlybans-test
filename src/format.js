@@ -16,7 +16,8 @@
 
   // Gallery: each style sets only the options it's about.
   // Each preset sets the look: the layout, the change's style, the stripe and the kind of trend. Picking one again
-  // after another always gives the same card. Data choices (target, Period, second line text) stay as they are.
+  // after another always gives the same change style, number color and stripe. Data and analysis choices (target,
+  // Period, second line text, average, prior period, target line, running total, gaps) stay as they are.
   const LOOK = { change: 'pill', numColor: 'text', stripe: 'none' };
   const PRESETS = [
     { id: 'minimal', name: 'Minimal', set: { style: Object.assign({ layout: 'stacked', frame: 'none' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: true } } },
@@ -313,20 +314,23 @@
     set('partsText', $('partsShow').value === 'none');
     const noTrend = $('trendKind').value === 'none';
     const bars = $('trendKind').value === 'bar';
-    set('trendFill', noTrend || $('trendKind').value === 'line' || bars);
+    // Up and down blocks only show direction: fill, zero, shading, dots and the extra lines don't apply.
+    const ud = $('trendKind').value === 'updown';
+    set('trendFill', noTrend || $('trendKind').value === 'line' || bars || ud);
     set('partsChange', $('partsShow').value === 'none');
     // Bars always start at zero: the box shows ticked, and the author's own choice comes back for line and area.
     const z = $('trendZero');
     if (bars && z.dataset.own === undefined) { z.dataset.own = z.checked ? '1' : ''; z.checked = true; }
     else if (!bars && z.dataset.own !== undefined) { z.checked = z.dataset.own === '1'; delete z.dataset.own; }
-    set('trendZero', noTrend || bars);
-    ['trendShade', 'trendDot', 'trendExtremes', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial', 'trendAvg'].forEach(id => set(id, noTrend));
-    set('trendGhost', noTrend || !info.has.period);
+    set('trendZero', noTrend || bars || ud);
+    ['trendShade', 'trendDot', 'trendExtremes', 'trendAvg'].forEach(id => set(id, noTrend || ud));
+    ['trendLast', 'trendStart', 'trendLevel', 'trendPartial'].forEach(id => set(id, noTrend));
+    set('trendGhost', noTrend || ud || !info.has.period);
     ['goodAt', 'badAt'].forEach(id => set(id, $('numColor').value !== 'rule'));
     set('trendCumulative', noTrend || $('trendKind').value === 'updown');
     set('trendGaps', noTrend || ['bar', 'updown'].includes($('trendKind').value));
     ['insightSentence', 'insightUnusual'].forEach(id => set(id, !info.has.date));
-    set('trendTarget', noTrend || $('targetFrom').value === 'none');
+    set('trendTarget', noTrend || ud || $('targetFrom').value === 'none');
     set('progressShow', $('targetFrom').value === 'none');
     ['multiSort', 'multiMax', 'multiScale', 'multiTotal', 'multiSelect', 'multiRank', 'multiShare'].forEach(id => set(id, !$('multiField').value));
     ['progStart', 'progEnd', 'progAsOf'].forEach(id => set(id, $('targetFrom').value === 'none' || !$('progressShow').checked));

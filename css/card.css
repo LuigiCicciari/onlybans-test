@@ -127,7 +127,7 @@ button.ob-icon:hover { color: #1f2328; }
 .ob-pickable { cursor: pointer; border-radius: 8px; }
 .ob-pickable:focus-visible { outline: 2px solid var(--ob-accent); outline-offset: 1px; }
 .ob-pickable.ob-picked { outline: 2px solid var(--ob-accent); outline-offset: 1px; }
-.ob-pickable.ob-picked::after { content: '✓'; position: absolute; top: 4px; right: 6px; z-index: 3; font-size: 11px; line-height: 16px; width: 16px; text-align: center; border-radius: 50%; color: var(--ob-bg); background: var(--ob-accent); }
+.ob-pickable.ob-picked::after { content: '✓'; position: absolute; top: 4px; right: 6px; z-index: 3; font-size: 11px; line-height: 16px; width: 16px; text-align: center; border-radius: 50%; color: var(--ob-pick-fg, var(--ob-bg)); background: var(--ob-accent); }
 /* Lines about the latest point, under the change. The unusual line starts with a bold ! in a ring. */
 .ob-insight { margin-top: 4px; font-size: calc(var(--ob-pill) * 0.85); line-height: 1.35; color: var(--ob-muted); }
 .ob-insight > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

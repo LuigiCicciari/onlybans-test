@@ -167,7 +167,7 @@ Format → Style → One card per member → **Click a card to select it, for da
 
 ## One card per measure
 
-Put **Measure Values** on Value and **Measure Names** on Detail, then pick Measure Names in Format → Style → One card per member. Each measure gets its own card in its own number format (Sales in dollars, Quantity as a count), and each trend keeps its own scale, since the measures are in different units.
+Put **Measure Values** on Value and **Measure Names** on Detail, then pick Measure Names in Format → Style → One card per member. Each measure gets its own card in its own number format (Sales in dollars, Quantity as a count), and each trend keeps its own scale, since the measures are in different units. For the same reason there is no All card, rank or share.
 
 The card adds up rows only when it knows they add up. Measure Values could hold anything, so the cards show a dash until you set Format → Number → Adding up rows → Value to Adds up, which is right when every measure is a SUM or a COUNT. A ratio or an average among them would need its own sheet. Higher or lower is better, and every other setting, applies to all the cards.
 
@@ -186,7 +186,7 @@ With Period, the latest point is the last one in the selected range, not a week 
 
 Format → Trend → Show → **Up and down blocks**: one block per point after the first, above the middle line when the point went up from the one before, below when it went down, a dash when flat. Green or red follows Higher is better, but the position alone tells the direction. Hover and the arrow keys say "up 4.1%" for each.
 
-Format → Trend → **Show a running total over the selected range**: the trend adds up the points through the range, so it ends at the big number. With Period, a week that straddles the range's start counts only its days in the range. A ratio runs as its parts (Profit so far over Sales so far). With the target as a line, you see when, or whether, the range reaches it; with the prior period on, the prior range's running total runs alongside.
+Format → Trend → **Show a running total over the selected range**: the trend adds up the points. With Period it covers the selected range and ends at the big number, even when Show the last N or Partial periods would hide some of the range. Without Period it adds up every point shown. A value that doesn't add up, such as an average, has no running total (authors see a note). With Period, a week that straddles the range's start counts only its days in the range. A ratio runs as its parts (Profit so far over Sales so far). With the target as a line, you see when, or whether, the range reaches it; with the prior period on, the prior range's running total runs alongside.
 
 Format → Trend → **Long gaps in the dates** → Break the line: where weeks are missing (more than 1.5 times the usual step), the line stops instead of joining across them. A point left alone between two gaps gets a small dot.
 
@@ -196,9 +196,9 @@ Format → Style → Big number color → **Green or red by level**, then Good a
 
 ## Rank, share, color sets and separators
 
-- Format → Style → One card per member → **Show each card's rank** ("#2 of 4", #1 is the best, so the smallest when lower is better) and **share of all** ("29% of all", for a value that adds up and isn't negative).
+- Format → Style → One card per member → **Show each card's rank** ("#2 of 4", #1 is the best, so the smallest when lower is better; ties share a rank) and **share of all** ("29% of all", for a value that adds up and isn't negative).
 - Format → Style → Colors: **Light**, **Tableau**, **Dark** and **High contrast** set all four colors at once. Each gives the number at least 7:1 contrast on its background, the label 4.5:1 and the trend 3:1.
-- Format → Number → **Separators**: Automatic follows Tableau's own format for Value (a workbook in German shows 1.234,5), or pick 1,234.5, 1.234,5, 1 234,5 or 1’234.5. Every number on the card follows, the change and the progress too. For euros after the number, set the currency symbol to nothing and the suffix to " €".
+- Format → Number → **Separators**: Automatic keeps the card as it was (the Automatic number format follows Tableau's format for Value, the rest uses 1,234.5). **As Tableau formats Value, everywhere** uses Tableau's separators for every number on the card, the change and the progress too (a workbook in German shows 1.234,5 and 36,6%). Or pick 1,234.5, 1.234,5, 1 234,5 or 1’234.5. For euros after the number, set the currency symbol to nothing and the suffix to " €".
 
 ## Card touches
 

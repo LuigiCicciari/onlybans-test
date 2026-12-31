@@ -81,7 +81,7 @@
     'number.format': ['auto', 'number', 'currency', 'percent'],
     'number.abbrev': ['auto', 'none', 'K', 'M', 'B'],
     'number.valueAdds': ['auto', 'yes', 'no'],
-    'number.separators': ['auto', 'comma-dot', 'dot-comma', 'space-comma', 'apostrophe-dot'],
+    'number.separators': ['auto', 'tableau', 'comma-dot', 'dot-comma', 'space-comma', 'apostrophe-dot'],
     'number.divideAdds': ['auto', 'yes', 'no'],
     'compare.targetFrom': ['none', 'number', 'parameter', 'tooltip'],
     'compare.to': ['auto', 'prior', 'target', 'both', 'none'],
@@ -358,12 +358,14 @@
 
     fmt(v) { return R.formatNumber(v, this.valueFormat()); }
 
-    // Thousands and decimal separators. Automatic: those of Tableau's own format for Value (a workbook in German gives
-    // 1.234,5), else 1,234.5. Or one picked in Format, for every number on the card.
+    // Thousands and decimal separators. Automatic (the default) keeps what 1.2 did: the Automatic number format
+    // follows Tableau's format for Value, everything else uses 1,234.5. 'tableau' takes Tableau's format for Value
+    // (a workbook in German gives 1.234,5) for every number on the card, else 1,234.5. Or one picked in Format.
     seps() {
       const SEPS = { 'comma-dot': [',', '.'], 'dot-comma': ['.', ','], 'space-comma': ['\u202f', ','], 'apostrophe-dot': ['\u2019', '.'] };
       const pick = SEPS[this.cfg.number.separators];
       if (pick) return { group: pick[0], decimal: pick[1] };
+      if (this.cfg.number.separators !== 'tableau') return { group: ',', decimal: '.' };
       const f = this.data && this.data.samples && R.detectFormat(this.data.samples.value, (this.data.natives || {}).value);
       return f ? { group: f.group, decimal: f.decimal } : { group: ',', decimal: '.' };
     }
@@ -373,10 +375,17 @@
 
     // ---------- render ----------
 
+    // A field's name as words on the card. Measure Values is Tableau's container, not a measure: inside one card per
+    // measure it is that card's measure (Sales), elsewhere nothing, so viewers never see the setup's name.
+    fieldWord(f) {
+      const n = R.cleanName(f.name);
+      return /^measure values$/i.test(n) ? (this.isChild ? this.memberName : '') : n;
+    }
+
     defaultLabel() {
       const f = this.data && this.data.fields;
       if (!f || !f.value) return '';
-      const top = R.cleanName(f.value.name);
+      const top = this.fieldWord(f.value);
       return f.divide ? top + ' per ' + R.cleanName(f.divide.name) : top;
     }
 
@@ -432,7 +441,7 @@
         const f = this.data.fields[key];
         const v = key === 'divide' ? r.current.den : r.current.num;
         if (f && v != null) {
-          const words = this.fill(c.parts.text) || R.cleanName(f.name);
+          const words = this.fill(c.parts.text) || this.fieldWord(f);
           const num = R.formatNumber(v, this.partFormat(key));
           const pc = c.parts.change ? this.partChange(key, r, to) : null;
           if (pc && pc.note) partsNote = pc.note;
@@ -474,6 +483,7 @@
         if (d.has.divide && c.number.format === 'auto') notes.push('Ratio: pick its number format in Format.');
         if (partsNote) notes.push(partsNote);
         if (prog && prog.note) notes.push(prog.note);
+        if (c.trend.cumulative && c.trend.kind !== 'none' && c.trend.kind !== 'updown' && d.has.value && !this.canRun()) notes.push('A running total needs a value that adds up or a ratio. ' + R.cleanName(d.fields.value.name) + ' doesn\'t add up, so the trend shows each point instead. If it is a sum, set Format → Number → Adding up rows → Value: Adds up.');
         if (c.multi.field && !d.has.group && !this.isChild && !(d.unresolved || []).includes('group')) notes.push('One card per member: ' + c.multi.field + ' isn\'t on the Detail tile. Put it back on Detail, or turn it off in Format → Style.');
         if (c.trend.kind !== 'none' && d.has.date) {
           if (c.trend.ghost && !d.has.period) notes.push('The prior period on the trend needs Period, so the card knows which rows are Prior.');
@@ -507,7 +517,10 @@
       el.style.setProperty('--ob-pad', pad.toFixed(0) + 'px');
 
       const ruleSr = c.style.numColor === 'rule' ? (this.ruleStatus(r.current.value) || {}).sr : '';
-      const aria = [label, sub, big + (ruleSr ? ', ' + ruleSr : '')].concat(pills.map(x => x.sr), [partsSr, prog && prog.sr, this.insightText, noTrend]).filter(Boolean).join(', ');
+      // Details on hover: screen readers hear them with the card (its text is inside role="img", so the tip alone says nothing).
+      const details = c.compare.details ? this.detailLines(r, comps, label, big) : null;
+      const aria = [label, sub, big + (ruleSr ? ', ' + ruleSr : '')].concat(pills.map(x => x.sr), [partsSr, prog && prog.sr, this.insightText, noTrend]).filter(Boolean).join(', ') +
+        (details && details.length > 1 ? '. Details: ' + details.slice(1).join('; ') : '');
       // The big number and the stripe can take the first comparison's status color; the change keeps its arrow and
       // words, so the color is never the only sign.
       const status = s.numColor === 'status' || s.stripe === 'status' ? this.firstStatus(comps) : null;
@@ -517,7 +530,6 @@
       // The rule's mark: ✓ at or past the good level, ! at or past the warning level, so color is never the only sign.
       const ruleMark = rule && rule.status !== 'neutral' ? '<span class="ob-rule ob-rule-' + rule.status + '" aria-hidden="true" style="color:' + this.statusColor(rule.status) + '">' + (rule.status === 'good' ? '✓' : '!') + '</span>' : '';
       const stripeColor = s.stripe === 'accent' ? s.accent : s.stripe === 'status' ? (status && status !== 'neutral' ? CF.text[status] : s.muted) : '';
-      const details = c.compare.details ? this.detailLines(r, comps, label, big) : null;
       const text = '<div class="ob-text' + (notes.length ? ' ob-has-note' : '') + '"' + (details ? ' tabindex="0"' : '') + '>' +
         (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') +
         (sub ? '<div class="ob-sub">' + esc(sub) + '</div>' : '') +
@@ -549,6 +561,9 @@
       el.style.setProperty('--ob-text', s.text);
       el.style.setProperty('--ob-muted', s.muted);
       el.style.setProperty('--ob-bg', s.background);
+      // The picked card's ✓ sits on the accent: the background color if it reads at 4.5:1, else black or white.
+      const hex = v => /^#[0-9a-f]{6}$/i.test(v);
+      if (hex(s.accent)) el.style.setProperty('--ob-pick-fg', hex(s.background) && contrast(s.background, s.accent) >= 4.5 ? s.background : contrast('#ffffff', s.accent) >= contrast('#000000', s.accent) ? '#ffffff' : '#000000');
       el.style.fontFamily = FONTS[s.font] || FONTS.system;
       this.extras = null;
       const groups = new Map();
@@ -582,8 +597,11 @@
       if (sort === 'name') kids.sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
       else if (sort !== 'data') kids.sort((a, b) => (val(a) == null) - (val(b) == null) || (sort === 'value-asc' ? val(a) - val(b) : val(b) - val(a)));
       const totalCount = kids.length;
+      // Measures (Measure Names on Detail) are in different units: no All card, rank or share, which would add or
+      // compare dollars with counts.
+      const measures = /^measure names$/i.test(String(c.multi.field).trim());
       // Rank and share, over every member (not only those shown).
-      if (c.multi.rank || c.multi.share) {
+      if ((c.multi.rank || c.multi.share) && !measures) {
         const lower = c.compare.better === 'lower';
         const ranked = kids.filter(k => val(k) != null).slice().sort((a, b) => lower ? val(a) - val(b) : val(b) - val(a));
         const n = this.cfg.number;
@@ -592,19 +610,24 @@
         const canShare = c.multi.share && adds && whole > 0 && ranked.every(k => val(k) >= 0);
         kids.forEach(k => {
           const bits = [];
+          // Ties share a rank: 1 more than the number of members strictly better.
           const i = ranked.indexOf(k);
-          if (c.multi.rank && i >= 0) bits.push('#' + (i + 1) + ' of ' + ranked.length);
+          // Values within rounding noise (a billionth of the larger) count as equal.
+          const beats = (o, x) => { const gap = lower ? val(x) - val(o) : val(o) - val(x); return gap > 1e-9 * Math.max(Math.abs(val(o)), Math.abs(val(x))); };
+          const better = i < 0 ? 0 : ranked.filter(o => beats(o, k)).length;
+          if (c.multi.rank && i >= 0) bits.push('#' + (better + 1) + ' of ' + ranked.length);
           if (canShare && val(k) != null) bits.push(this.pct(val(k) / whole, val(k) / whole < 0.1 ? 1 : 0) + ' of all');
           k.memberSub = bits.join(' · ');
         });
       }
-      if (c.multi.total) kids.unshift(make('All', d.rows));
+      const withAll = c.multi.total && !measures;
+      if (withAll) { const all = make('All', d.rows); all.isAllCard = true; kids.unshift(all); }
       const label = c.label.show ? (this.fill(c.label.text) || this.defaultLabel()) : '';
       const sub = this.fill(c.label.sub).trim();
       const header = label || sub ? '<div class="ob-multi-head">' + (label ? '<div class="ob-label">' + esc(label) + '</div>' : '') + (sub ? '<div class="ob-sub">' + esc(sub) + '</div>' : '') + '</div>' : '';
       const notes = [];
       if (this.authoring && d.unresolved && d.unresolved.length) notes.push('A field on the Marks card wasn\'t found in the sheet\'s data. The first card lists which.');
-      el.innerHTML = '<div class="ob-multi-wrap">' + header + '<div class="ob-grid" role="list" aria-label="' + esc(label || 'Cards') + '"></div><div class="ob-more" hidden></div><div class="ob-sr ob-multi-live" aria-live="polite"></div></div><div class="ob-tip" role="tooltip" hidden></div>' + tools;
+      el.innerHTML = '<div class="ob-multi-wrap">' + header + '<div class="ob-grid" role="' + (c.multi.select ? 'group' : 'list') + '" aria-label="' + esc(label || 'Cards') + '"></div><div class="ob-more" hidden></div><div class="ob-sr ob-multi-live" aria-live="polite"></div></div><div class="ob-tip" role="tooltip" hidden></div>' + tools;
       const grid = el.querySelector('.ob-grid');
       const more = el.querySelector('.ob-more');
       const GAP = 8, row = s.layout === 'row';
@@ -624,8 +647,8 @@
         }
         return best;
       };
-      const want = Math.min(kids.length, c.multi.max + (c.multi.total ? 1 : 0));
-      const members = k => k - (c.multi.total ? 1 : 0);
+      const want = Math.min(kids.length, c.multi.max + (withAll ? 1 : 0));
+      let members = k => k - (withAll ? 1 : 0);
       let n = want, lay = fit(n);
       while (!lay && n > 1) lay = fit(--n);
       // Fewer than all: the "Showing" line takes room too, so fit again with it in place.
@@ -636,25 +659,31 @@
         while (!lay && n > 1) lay = fit(--n);
         more.textContent = 'Showing ' + Math.max(0, members(n)) + ' of ' + totalCount;
       }
+      // Room for one card only: a member, not All alone ("Showing 0 of 4" says nothing).
+      if (withAll && n === 1 && totalCount > 0) {
+        kids.shift();
+        members = k => k;
+        more.textContent = 'Showing 1 of ' + totalCount;
+        more.hidden = totalCount === 1;
+      }
       if (!lay) lay = { cols: 1, rows: 1, cw: grid.clientWidth, ch: grid.clientHeight };
       kids = kids.slice(0, n);
       grid.style.gridTemplateColumns = 'repeat(' + lay.cols + ', minmax(0, 1fr))';
       grid.style.gridAutoRows = Math.floor(lay.ch) + 'px';
       // Every trend on one scale, so a taller line means a bigger number across the cards.
       let shared = null;
-      // Measures (Measure Names on Detail) are in different units, so each trend keeps its own scale.
-      const measures = /^measure names$/i.test(String(c.multi.field).trim());
+      // Measures are in different units, so each trend keeps its own scale.
       if (c.multi.sameScale && !measures) {
         const vals = [];
         kids.forEach(k => k.points.forEach(p => { if (p.value != null && isFinite(p.value)) vals.push(p.value); }));
         if (vals.length) shared = { lo: Math.min.apply(null, vals), hi: Math.max.apply(null, vals) };
       }
       const pick = c.multi.select;
-      const isAll = k => c.multi.total && k === kids[0];
+      const isAll = k => !!k.isAllCard;
       this.picked = this.picked || new Set();
       // Members no longer in the data can't stay picked.
       for (const name of Array.from(this.picked)) if (!groups.has(name)) this.picked.delete(name);
-      grid.innerHTML = kids.map(k => '<div class="ob-cell' + (pick ? ' ob-pickable' : '') + (pick && this.picked.has(k.name) && !isAll(k) ? ' ob-picked' : '') + '" role="listitem"' +
+      grid.innerHTML = kids.map(k => '<div class="ob-cell' + (pick ? ' ob-pickable' : '') + (pick && this.picked.has(k.name) && !isAll(k) ? ' ob-picked' : '') + '" role="' + (pick ? 'button' : 'listitem') + '"' +
         (pick ? ' tabindex="0" aria-pressed="' + (this.picked.has(k.name) && !isAll(k)) + '"' : '') + '><div class="ob-cellroot"></div></div>').join('');
       const roots = grid.querySelectorAll('.ob-cellroot');
       kids.forEach((k, i) => {
@@ -906,7 +935,7 @@
         const f = this.data.fields[key];
         const v = key === 'divide' ? r.current.den : r.current.num;
         const pv = r.prior ? (key === 'divide' ? r.prior.den : r.prior.num) : null;
-        if (f && v != null) out.push((this.fill(this.cfg.parts.text) || R.cleanName(f.name)) + ': ' + R.formatNumber(v, this.partFormat(key)) + (pv != null ? ', prior ' + R.formatNumber(pv, this.partFormat(key)) : ''));
+        if (f && v != null) out.push((this.fill(this.cfg.parts.text) || this.fieldWord(f) || 'Value') + ': ' + R.formatNumber(v, this.partFormat(key)) + (pv != null ? ', prior ' + R.formatNumber(pv, this.partFormat(key)) : ''));
       }
       return out;
     }
@@ -1117,7 +1146,7 @@
       // A point cut off on both sides by gaps would draw nothing: it gets a small dot of its own.
       if (gapAt.size && !bars) pts.forEach((p, i) => {
         const has = j => j >= 0 && j < pts.length && pts[j].value != null && isFinite(pts[j].value);
-        if (has(i) && (gapAt.has(i) || !has(i - 1)) && (gapAt.has(i + 1) || !has(i + 1)) && i !== last) svg += '<circle class="ob-lone" cx="' + x(i).toFixed(1) + '" cy="' + y(p.value).toFixed(1) + '" r="2" fill="' + accent + '"/>';
+        if (has(i) && (gapAt.has(i) || !has(i - 1)) && (gapAt.has(i + 1) || !has(i + 1)) && (i !== last || !t.dot)) svg += '<circle class="ob-lone" cx="' + x(i).toFixed(1) + '" cy="' + y(p.value).toFixed(1) + '" r="2" fill="' + accent + '"/>';
       });
       if (t.dot && last >= 0 && !bars) svg += '<circle class="ob-dot" cx="' + x(last).toFixed(1) + '" cy="' + y(pts[last].value).toFixed(1) + '" r="3.5" style="fill:var(--ob-bg)" stroke="' + accent + '" stroke-width="2"/>';
       svg += '<circle class="ob-hover" r="4" fill="' + accent + '" visibility="hidden"/></svg>';
@@ -1128,31 +1157,38 @@
       this.hoverTrend(box, pts, x, y, ext);
     }
 
-    // The running total over the big number's range: with Period, only the points in the selected range; otherwise
-    // every point. A ratio runs as its parts (total top so far over total bottom so far). The prior period overlay
-    // runs the same way, so the two lines race. Returns a copy of r with cumulative: true.
+    // The running total over the big number's range: with Period, every point of the selected range (even ones the
+    // trend hides with Show the last N or Partial periods off), each counting only its days in the range, so the line
+    // ends at the big number; otherwise every point shown. A ratio runs as its parts (total top so far over total
+    // bottom so far), and so does its prior period. A value that doesn't add up (an average) has no running total:
+    // r comes back as is, and authors get a note. Returns a copy of r with cumulative: true.
+    canRun() {
+      const d = this.data, n = this.cfg.number;
+      return !!d.has.value && (!!d.has.divide || this.adds(n.valueAdds, n.valueAddsFor, d.fields.value.name));
+    }
+
     cumulate(r) {
+      if (!this.canRun()) return r;
       const mult = this.cfg.number.multiply;
       const ratio = this.data.has.divide;
-      let a = 0, b = r.points.length - 1;
-      if (this.data.has.period && r.points.some(p => p.cur)) {
-        a = r.points.findIndex(p => p.cur);
-        for (let i = r.points.length - 1; i >= 0; i--) if (r.points[i].cur) { b = i; break; }
+      const fin = v => v != null && isFinite(v);
+      const run = (list, numOf, denOf) => {
+        let n = 0, d = 0;
+        return list.map(p => {
+          if (fin(numOf(p))) n += numOf(p);
+          if (ratio && fin(denOf(p))) d += denOf(p);
+          return ratio ? (d ? n / d * mult : null) : n * mult;
+        });
+      };
+      if (this.data.has.period && r.range && r.range.points.length) {
+        const vals = run(r.range.points, p => p.curNum, p => p.curDen);
+        const points = r.range.points.map((p, i) => Object.assign({}, p, { value: vals[i] }));
+        const pv = run(r.range.prior, p => p.num, p => p.den);
+        const ghost = r.range.prior.map((p, i) => ({ at: i, label: p.label, value: pv[i] }));
+        return Object.assign({}, r, { points, ghost, cumulative: true });
       }
-      // With Period, a week that straddles the range's start or end counts only its days in the range, so the line
-      // ends at the big number.
-      const byCur = this.data.has.period && a <= b && r.points[a].cur;
-      let n = 0, d = 0, gn = 0;
-      const points = r.points.slice(a, b + 1).map(p => {
-        const pn = byCur ? p.curNum : p.num, pd = byCur ? p.curDen : p.den;
-        if (pn != null && isFinite(pn)) n += pn;
-        if (ratio && pd != null && isFinite(pd)) d += pd;
-        const value = ratio ? (d ? n / d * mult : null) : n * mult;
-        return Object.assign({}, p, { value });
-      });
-      const ghost = (r.ghost || []).filter(g => g.at >= a && g.at <= b).sort((x, y) => x.at - y.at)
-        .map(g => { if (g.value != null && isFinite(g.value)) gn += g.value; return Object.assign({}, g, { at: g.at - a, value: gn }); });
-      return Object.assign({}, r, { points, ghost: ratio ? [] : ghost, cumulative: true });
+      const vals = run(r.points, p => p.num, p => p.den);
+      return Object.assign({}, r, { points: r.points.map((p, i) => Object.assign({}, p, { value: vals[i] })), ghost: [], cumulative: true });
     }
 
     // Up and down blocks: one per point after the first, above the middle line when the point went up from the one
@@ -1200,7 +1236,7 @@
       const xs = this.extras || {};
       const ud = xs.updown && xs.updown[i];
       if (ud) out.push(ud.dir > 0 ? 'up' + (ud.pct != null ? ' ' + this.pct(Math.abs(ud.pct), 1) : '') : ud.dir < 0 ? 'down' + (ud.pct != null ? ' ' + this.pct(Math.abs(ud.pct), 1) : '') : 'no change');
-      if (this.cfg.trend.cumulative && this.cfg.trend.kind !== 'updown') out.push('running total');
+      if (this.cfg.trend.cumulative && this.cfg.trend.kind !== 'updown' && this.canRun()) out.push('running total');
       const g = (xs.ghost || []).find(q => q.at === i);
       if (g) out.push('prior period ' + g.label + ': ' + this.fmt(g.value));
       if (xs.avg && xs.avg[i] != null && isFinite(xs.avg[i])) out.push(this.cfg.trend.avg + '-point average ' + this.fmt(xs.avg[i]));

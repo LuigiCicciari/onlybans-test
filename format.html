@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>OnlyBANS: Format</title>
-  <link rel="stylesheet" href="css/format.css?v=202612310300">
+  <link rel="stylesheet" href="css/format.css?v=202612310400">
 </head>
 <body>
   <header>
@@ -85,7 +85,7 @@
         <label class="field" id="symbolRow">Currency symbol <input type="text" id="symbol" size="4" maxlength="6"></label>
         <label class="field">Decimals <select id="decimals"><option value="">Automatic</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
         <label class="field">Shorten large numbers <select id="abbrev"><option value="auto">Automatic (12.3K, 4.5M)</option><option value="none">Never</option><option value="K">Thousands (K)</option><option value="M">Millions (M)</option><option value="B">Billions (B)</option></select></label>
-        <label class="field">Separators <select id="separators"><option value="auto">Automatic (as Tableau formats Value)</option><option value="comma-dot">1,234.5</option><option value="dot-comma">1.234,5</option><option value="space-comma">1 234,5</option><option value="apostrophe-dot">1’234.5</option></select></label>
+        <label class="field">Separators <select id="separators"><option value="auto">Automatic</option><option value="tableau">As Tableau formats Value, everywhere</option><option value="comma-dot">1,234.5</option><option value="dot-comma">1.234,5</option><option value="space-comma">1 234,5</option><option value="apostrophe-dot">1’234.5</option></select></label>
         <label class="field">Prefix <input type="text" id="prefix" size="6" maxlength="12"> Suffix <input type="text" id="suffix" size="6" maxlength="12"></label>
         <label class="field">Multiply by <input type="number" id="multiply" step="any"> <span class="muted small">for example 1000 for a value per thousand</span></label>
       </fieldset>
@@ -131,7 +131,7 @@
         <label class="field" id="progStartRow">Range starts at <select id="progStart"></select></label>
         <label class="field" id="progEndRow">Range ends at <select id="progEnd"></select></label>
         <label class="field" id="progAsOfRow">As of <select id="progAsOf"></select></label>
-        <p class="hint" id="progHint">A bar and "74% of $25.0K target". For pacing, pick the date parameters your selected range starts and ends at: a tick shows how much of the range has passed, and a total gets "On pace for", its value if it keeps the same daily rate to the end. As of is the last day with data, or Today.</p>
+        <p class="hint" id="progHint">A bar and "74% of $25.0K target". For pacing, pick the date parameters your selected range starts and ends at: for a total, a tick shows how much of the range has passed and "On pace for", its value if it keeps the same daily rate to the end. As of is the last day with data, or Today.</p>
       </fieldset>
       <fieldset>
         <legend>Without Period</legend>
@@ -156,7 +156,7 @@
         <label class="field">Show <select id="trendKind"><option value="area">Line and area</option><option value="line">Line only</option><option value="bar">Bars</option><option value="updown">Up and down blocks</option><option value="none">No trend</option></select></label>
         <label class="field">Long gaps in the dates <select id="trendGaps"><option value="join">Join the points</option><option value="break">Break the line</option></select></label>
         <label class="check"><input type="checkbox" id="trendCumulative"> Show a running total over the selected range</label>
-        <p class="hint">Up and down blocks: one per point, above the line when it went up from the point before, below when it went down. A running total adds the points up through the selected range (a ratio runs as its parts), so with the target as a line you see when it is reached; the prior period overlay runs too.</p>
+        <p class="hint">Up and down blocks: one per point after the first, above the line when it went up from the point before, below when it went down. A running total adds the points up (a ratio runs as its parts; a value that doesn't add up has none). With Period it covers the selected range and ends at the big number, so with the target as a line you see when it is reached; the prior period overlay runs too.</p>
         <label class="field">Area fill <select id="trendFill"><option value="gradient">Gradient</option><option value="solid">Solid</option><option value="none">None</option></select></label>
         <label class="check"><input type="checkbox" id="trendZero"> Start the scale at zero</label>
         <p class="hint" id="trendZeroHint">Off, the trend fills its space from its lowest point to its highest, so small changes show. On, heights compare from zero. Bars always start at zero.</p>
@@ -192,8 +192,8 @@
   </footer>
 
   <script src="lib/tableau.extensions.1.latest.min.js"></script>
-  <script src="src/boot.js?v=202612310300"></script>
-  <script src="src/card.js?v=202612310300"></script>
-  <script src="src/format.js?v=202612310300"></script>
+  <script src="src/boot.js?v=202612310400"></script>
+  <script src="src/card.js?v=202612310400"></script>
+  <script src="src/format.js?v=202612310400"></script>
 </body>
 </html>

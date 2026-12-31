@@ -185,16 +185,28 @@
     // the big number's range, and so on. Each uses only its Prior rows, so a week the two ranges share counts each
     // part once. Taken from every point, so Starts at can't drop it. Only with the Period tile.
     const ghost = [];
+    // range: every point of the big number's range, whatever the trend shows (Show the last N or Partial periods
+    // off can hide some), with each point's in-range parts, and the prior range's parts point by point. A running
+    // total over the range needs all of them.
+    let range = null;
     if (mode === 'period') {
       const pri = all.filter(p => p.rows.some(r => r.period === 'pri')).map(p => {
         const s = sumParts(p.rows.filter(r => r.period === 'pri'), hasDen, add);
-        return { label: p.label, value: s.value != null ? s.value * mult : null };
+        return { label: p.label, num: s.num, den: s.den, value: s.value != null ? s.value * mult : null };
       });
-      const curAt = [];
-      points.forEach((p, i) => { if (p.cur) curAt.push(i); });
-      for (let j = 0; j < Math.min(pri.length, curAt.length); j++) ghost.push({ at: curAt[j], label: pri[j].label, value: pri[j].value });
+      // Pair by place in each range (the first prior point with the first current point), then find where that
+      // current point is in the trend shown, if it is shown.
+      const curAll = all.filter(p => p.cur);
+      for (let j = 0; j < Math.min(pri.length, curAll.length); j++) {
+        const at = points.indexOf(curAll[j]);
+        if (at >= 0) ghost.push({ at, label: pri[j].label, value: pri[j].value });
+      }
+      range = {
+        points: curAll.map(p => ({ key: p.key, label: p.label, t: p.t, cur: true, curNum: p.curNum, curDen: p.curDen, partial: p.partial })),
+        prior: pri.slice(0, curAll.length)
+      };
     }
-    return { mode, current, prior, target, targetMixed, blocked, afterEnd, ghost, points: points.map(p => { const o = Object.assign({}, p); delete o.rows; return o; }) };
+    return { mode, current, prior, target, targetMixed, blocked, afterEnd, ghost, range, points: points.map(p => { const o = Object.assign({}, p); delete o.rows; return o; }) };
   }
 
   // The change from a comparison value: pct is a fraction (0.124 = 12.4%), null when the comparison is 0 or missing.
