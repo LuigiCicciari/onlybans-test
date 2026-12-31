@@ -5,7 +5,7 @@
   const R = window.OBRollup;
   const SETTINGS_KEY = 'ob-config';
   // Semantic version (MAJOR.MINOR.PATCH); see CHANGELOG.md. The ?v= tags in the HTML are only for browser caches.
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   // Colorblind-safe good/bad colors from Totals Table's conditional formatting, distinct under protan, deutan and
   // tritan simulation. The green text is a shade darker here so it reads 5:1 or better on the green pill.
   const CF = {
@@ -973,6 +973,23 @@
       for (let i = 0; i < 6 && n.scrollWidth > n.clientWidth + 1; i++) {
         const cur = parseFloat(getComputedStyle(n).fontSize);
         n.style.fontSize = Math.max(10, cur * (n.clientWidth / n.scrollWidth) * 0.98) + 'px';
+      }
+      // Height: the size follows the card's height, but extra lines (progress, a second line, a sentence) can still
+      // push the text past the card's bottom. Then the number shrinks until they fit. Not when the author fixed the
+      // size, and not in the compact row, whose text sits side by side.
+      const card = this.root.querySelector('.ob-card'), text = this.root.querySelector('.ob-text');
+      if (!card || !text || this.cfg.style.numberSize || this.cfg.style.layout === 'row') return;
+      // With a trend below, it fills to the edge; without one, the text keeps about the card's top padding as a margin.
+      const cs = getComputedStyle(card);
+      const room = card.querySelector('.ob-trend') ? parseFloat(cs.paddingBottom || 0) : Math.max(parseFloat(cs.paddingBottom || 0), parseFloat(cs.paddingTop || 0) * 0.75);
+      const bottom = () => card.getBoundingClientRect().bottom - parseFloat(cs.borderBottomWidth || 0) - room;
+      for (let i = 0; i < 6; i++) {
+        const over = text.getBoundingClientRect().bottom - bottom();
+        if (over <= 0.5) break;
+        const cur = parseFloat(getComputedStyle(n).fontSize);
+        if (cur <= 14) break;
+        // The number's line takes about 1.34 times its font size (line height and margins).
+        n.style.fontSize = Math.max(14, cur - over / 1.3) + 'px';
       }
     }
 

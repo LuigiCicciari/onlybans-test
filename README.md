@@ -2,7 +2,7 @@
 
 BAN and KPI cards for Tableau: a big number, its change against a prior period or a target, and a small trend with a gradient fill. Ratios are worked out from their parts, never averaged. It is plain HTML and JavaScript with no build step. Data never leaves the viewer's browser.
 
-![OnlyBANS cards on Sample - Superstore for December 9 to 22, 2020: a Sales card at $35.3K down 36.6% vs prior period with a weekly trend, a Profit card with the trend behind the number, a Profit Ratio card at 15.2% up 11.3 points with $35.3K sales under it, two compact rows for West and East sales, and four minimal cards by Region](screenshot.png)
+![OnlyBANS cards on Sample - Superstore for December 9 to 22, 2020: a Sales card at $35.3K down 36.6% vs prior period with the prior period dotted on its trend, a Sales card with a progress bar at 71% of a $50.0K target and on pace for $61.8K, a Profit Ratio card at 15.2% up 11.3 points with $35.3K sales under it, one card per region ranked East, West, Central and South with their share of all and West picked with a check mark, and four smaller Sales cards: bars, up and down blocks, a running total rising toward a dashed target line, and a dark card with a green number and a check mark](screenshot.png)
 
 ## Why
 
@@ -278,7 +278,7 @@ Your copy only changes when you copy newer files to it. The version shows on the
 
 ## Status
 
-Version 1.3. [CHANGELOG.md](CHANGELOG.md) lists every change.
+Version 1.3.1. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
 ## Privacy
 
