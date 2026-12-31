@@ -18,7 +18,7 @@ Everything new is off until you turn it on. Viewers see existing cards exactly a
 - Style → Colors: Light, Tableau, Dark and High contrast sets, each checked for contrast.
 - Number → Separators: As Tableau formats Value (everywhere), 1,234.5, 1.234,5, 1 234,5 or 1’234.5, for every number on the card. Automatic, the default, keeps cards as they were.
 
-## 1.2.0 (2026-12-28)
+## 1.2.0 (2026-12-31)
 
 Everything new is off until you turn it on. Viewers see existing cards exactly as before; authors may see notes laid out differently (see Fixed).
 
