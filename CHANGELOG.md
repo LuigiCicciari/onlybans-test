@@ -2,7 +2,7 @@
 
 All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH, where a patch fixes bugs, a minor version adds features without breaking anything, and a major version changes something existing (read its notes before updating). The version in use shows when hovering the info icon in the card's corner while authoring.
 
-## 1.3.1 (unreleased)
+## 1.3.1 (2026-12-31)
 
 **Fixed**
 - Extra lines under the number (progress and "On pace for", a second line, a sentence) could run past the bottom of a short card, most often with the Progress style or no trend. The big number now shrinks until everything fits, and a card with no trend keeps a margin at the bottom. Cards that already fit don't change.
