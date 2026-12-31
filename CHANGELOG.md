@@ -2,6 +2,29 @@
 
 All notable changes to OnlyBANS. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH, where a patch fixes bugs, a minor version adds features without breaking anything, and a major version changes something existing (read its notes before updating). The version in use shows when hovering the info icon in the card's corner while authoring.
 
+## 1.2.0 (2026-12-28)
+
+Everything new is off until you turn it on. Viewers see existing cards exactly as before; authors may see notes laid out differently (see Fixed).
+
+**Added**
+- Format → Number → Second line → Show its change vs the prior period: the second line's own change, in gray, such as "$35.3K sales ▼ 36.6%" under Profit Ratio. It shows why a ratio moved. It shows when the card compares with the prior period; otherwise authors see a note. Screen readers hear it with the card.
+- Format → Style → Change looks like → Colored text: the change without its pill. Same arrow, amount, words and screen-reader text. The color reads at 4.5:1 or better on the card's background: the usual green, red or gray, the lighter pill colors on a dark background, or else the text color.
+- Format → Trend → Show → Bars: one bar per point, always from zero, with the shaded range, the last bar marked, highest and lowest dots, hover and keyboard. Marked partial periods are lighter with a dashed outline; values below zero hang from a zero line.
+- Format → Trend → Start the scale at zero, for the line and area.
+- Format → Trend → Average line over N points. A ratio averages its parts.
+- Format → Trend → Show the prior period over the current one: the prior range's points, dashed, lined up point by point. Needs Period.
+- Format → Trend → Show the target as a line, for a ratio or a value that doesn't add up. A total gets an author note instead.
+- A small legend names those lines; hover, the arrow keys and screen readers include their values.
+- Format → Comparison → Show progress toward the target: a bar and "71% of $50.0K target". With the range's start and end date parameters, a tick for how much of the range has passed and, for a total, "On pace for". As of can be today or a date parameter.
+- Format → Style → One card per member: with a field on the Detail tile, a grid of cards, one per member, each a full card. Order, at most, one scale for every trend, and an All card. Cards that would be too small to read are left out, with "Showing 2 of 4".
+- Format → Number → Label → Subtitle, which can show parameter values.
+- Format → Comparison → Show the compared value, and Show details on hover (current, prior and target with each change; Tab reaches it too).
+- Format → Style → Big number color (green or red, like the change) and Stripe on the left (accent, or like the change).
+- Style gallery: Bars, Stripe and Progress. Picking a gallery style now also resets the change style, number color and stripe, so each style looks the same every time.
+
+**Fixed**
+- Long author notes could push the trend out of a small card. Notes now scroll in their own box (hover shows the full text), and the trend keeps at least a quarter of a stacked card. In the compact row a note is one line along the bottom edge. Viewers never see notes, so their cards don't change.
+
 ## 1.1.0 (2026-12-21)
 
 Everything new is off until you turn it on. The only change to existing cards is the compact row fix below.

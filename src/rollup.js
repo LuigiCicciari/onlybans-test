@@ -178,7 +178,20 @@
     points.forEach(scale);
     if (target != null) target *= mult;
     const blocked = !!(current.blocked || (prior && prior.blocked) || points.some(p => p.blocked));
-    return { mode, current, prior, target, targetMixed, blocked, afterEnd, points: points.map(p => { const o = Object.assign({}, p); delete o.rows; return o; }) };
+    // The prior range laid over the current one, point by point: the first prior point goes with the first point of
+    // the big number's range, and so on. Each uses only its Prior rows, so a week the two ranges share counts each
+    // part once. Taken from every point, so Starts at can't drop it. Only with the Period tile.
+    const ghost = [];
+    if (mode === 'period') {
+      const pri = all.filter(p => p.rows.some(r => r.period === 'pri')).map(p => {
+        const s = sumParts(p.rows.filter(r => r.period === 'pri'), hasDen, add);
+        return { label: p.label, value: s.value != null ? s.value * mult : null };
+      });
+      const curAt = [];
+      points.forEach((p, i) => { if (p.cur) curAt.push(i); });
+      for (let j = 0; j < Math.min(pri.length, curAt.length); j++) ghost.push({ at: curAt[j], label: pri[j].label, value: pri[j].value });
+    }
+    return { mode, current, prior, target, targetMixed, blocked, afterEnd, ghost, points: points.map(p => { const o = Object.assign({}, p); delete o.rows; return o; }) };
   }
 
   // The change from a comparison value: pct is a fraction (0.124 = 12.4%), null when the comparison is 0 or missing.
@@ -204,6 +217,24 @@
       if (size != null && isFinite(size) && size <= tol * (1 + 1e-9) + 1e-12) return { status: 'neutral', within: true };
     }
     return { status: (ch.dir > 0) === (opt.better === 'higher') ? 'good' : 'bad', within: false };
+  }
+
+  // A trailing average over n points, one value per point (null until n points with values are in the window).
+  // A ratio averages its parts, Σtop / Σbottom over the window, never the points' ratios; mult is Multiply by.
+  function movingAverage(points, n, ratio, mult) {
+    n = Math.floor(Number(n) || 0);
+    const m = finite(mult) && mult !== 0 ? mult : 1;
+    return (points || []).map((p, i) => {
+      if (n < 2 || i < n - 1) return null;
+      const win = points.slice(i - n + 1, i + 1);
+      if (ratio) {
+        if (!win.every(q => finite(q.num) && finite(q.den))) return null;
+        const den = win.reduce((a, q) => a + q.den, 0);
+        return den ? win.reduce((a, q) => a + q.num, 0) / den * m : null;
+      }
+      if (!win.every(q => finite(q.value))) return null;
+      return win.reduce((a, q) => a + q.value, 0) / n;
+    });
   }
 
   // The highest and lowest of the points given (the ones the trend shows), skipping missing values.
@@ -315,7 +346,7 @@
     return s;
   }
 
-  const api = { periodOf, canAdd, dateLevel, rollup, change, classify, extremes, detectFormat, formatNumber, cleanName, sumParts };
+  const api = { periodOf, canAdd, dateLevel, rollup, change, classify, extremes, movingAverage, detectFormat, formatNumber, cleanName, sumParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OBRollup = api;
 })(this);

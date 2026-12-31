@@ -27,7 +27,13 @@ OnlyBANS does that work. You put fields on its tiles on the Marks card, and the 
 - A target from a typed number, a parameter or a field on the Tooltip tile
 - Keyboard and screen reader access to the trend: Tab to it, then the arrow keys read each point
 - Number format follows Tableau's, or set your own: currency, percentage, decimals, K/M/B, prefix, suffix, multiply by (for a value per thousand)
-- A second line with the bottom part of a ratio for scale, such as "$35.3K sales" under Profit Ratio
+- A second line with the bottom part of a ratio for scale, such as "$35.3K sales" under Profit Ratio, and if you want it, that part's own change, so you can see why the ratio moved
+- The change as a colored pill or as colored text
+- The trend as a line and area, a line, or bars, with the scale starting at zero if you want it
+- On the trend, if you want them: an average line, the prior period laid over the current one, and the target as a line
+- Progress toward the target: a bar, "71% of $50.0K target", a tick for how much of the range has passed, and "On pace for $61.8K"
+- One card per member: put Region on Detail for a grid of cards, one per Region, each with its own number, change and trend, on one scale
+- Card touches: a subtitle under the label (it can show parameters, such as the dates), the compared value after the change ("vs prior period ($55.6K)"), the big number in green or red, a stripe on the left, and the prior and target values on hover
 - The label can show a parameter's value, such as `{Select KPI}`
 - Copy style and Paste style between cards
 - Colorblind-safe green and red with 5:1 text contrast, always with ▲ ▼ and screen-reader text
@@ -91,6 +97,68 @@ Format → Comparison → **Comparison tolerance** sets how big a change has to 
 ## Highest and lowest points
 
 Format → Trend → **Mark the highest and lowest points** puts a small gray dot on each. They count only the points the trend shows, so Show the last and Partial periods → Leave them off are taken into account, and missing values are skipped. Hovering a point says "highest" or "lowest", and the trend's description for screen readers names both. When two points tie, the most recent gets the dot and both say "tied highest". A flat trend has no highest or lowest, so it gets no dots. When the last point is the highest or lowest, it keeps the last-point dot. With Partial periods → Mark them, a partial highest or lowest point also says which days it holds.
+
+## The second line's own change
+
+Format → Number → Second line → **Show its change vs the prior period** adds the second line's own change after it: "$35.3K sales ▼ 36.6%" under a Profit Ratio that went up 11.3 points. A ratio moves when its top or its bottom moves, and this shows which one did.
+
+- It's gray, not green or red: more or less sales isn't good or bad on its own.
+- It compares with the same prior range as the big number, or the previous point when there is no Period tile. It shows only when the card compares with the prior period (Compare to → Prior period, Prior period and target, or Automatic when there are Prior rows). Compared only with a target, authors see a note saying why it's missing.
+- A prior of 0 has no percent change, so the line shows just the part.
+- Screen readers hear the line and its change, such as "$35.3K sales, down 36.6% vs prior period".
+
+## Change as a pill or as text
+
+Format → Style → **Change looks like** → **Colored text** drops the pill behind the change and colors the arrow and amount instead. The arrow, the amount, the words after it and the screen-reader text stay the same. The color is the same green, red or gray on a light card. On a dark background, where those colors would be hard to read, the card uses the lighter pill colors instead, and if neither reads at 4.5:1 it uses your text color. The arrow always carries the direction.
+
+## Bars and starting at zero
+
+Format → Trend → Show → **Bars** draws one bar per point. Bars always start at zero, because a bar's length is its value. A bar below zero hangs from a thin zero line. Everything else works as with the line: the shaded range, Mark the last point (the last bar is darker), the highest and lowest dots, hover and the keyboard. With Partial periods → Mark them, a partial bar is lighter and outlined with a dashed edge. A missing value leaves a gap. Behind the number, bars are faint so the text on top stays readable.
+
+Format → Trend → **Start the scale at zero** does the same for the line and area: heights then compare from zero. Off, the default, the trend fills its space from its lowest point to its highest, so small changes show.
+
+## Average, prior period and target on the trend
+
+Format → Trend has three lines you can add. A small legend above the trend names them in plain words, hover and the arrow keys read their values at each point, and screen readers hear which are shown.
+
+- **Average line over N points**: each point averages itself and the points before it, such as a 4-week average. A ratio averages its parts (total Profit over total Sales for those weeks), never the ratios. The line starts once there are N points to average.
+- **Show the prior period over the current one**: the prior range's points, dashed, lined up with the selected range point by point, so this week sits over the same week last period. It needs the Period tile; without it, authors see a note.
+- **Show the target as a line**: a dashed line at the target. It shows for a ratio, or for a value marked as not adding up (an average, say), since one target then fits every point. A total's target is for the whole range, not for each week, so a total gets no line and authors see a note saying why.
+
+The trend's scale widens to fit all three.
+
+## Progress toward the target
+
+Format → Comparison → **Show progress toward the target** adds a bar under the change: how much of the target the big number has reached, such as "71% of $50.0K target". It needs a target. Past 100% the bar is full and the words say how far over.
+
+For pacing, pick the date parameters your selected range **starts** and **ends** at:
+
+- A dark tick on the bar shows how much of the range has passed. A bar past the tick is ahead of a steady pace.
+- A total gets "On pace for $61.8K (▲ 24% vs target)": the big number if it keeps the same daily rate to the end of the range.
+- **As of** is the day counted as today. Leave it at Today, or pick a date parameter set to the last day with data (yesterday, say, when data loads overnight).
+- Days are whole days, the start and end included. Before the range nothing has passed; after it, all of it has, and there is no projection.
+- A ratio or a value that doesn't add up gets the bar but no tick or projection, since it doesn't build up over the days.
+
+## One card per member
+
+Put a field such as Region on the **Detail** tile, then pick it in Format → Style → **One card per member**. The card becomes a grid: one full card per Region, each with its own big number, change, trend and every option you set. The card's label becomes the grid's title.
+
+- **Order**: biggest number first (the default), smallest first, by name, or as the sheet sorts them.
+- **At most**: the number of cards, 12 unless you change it. When the cards would get too small to read, fewer show, and the grid says "Showing 2 of 4".
+- **Every trend on the same scale** (on by default): a taller trend means bigger values across the cards. Off, each trend fills its own space.
+- **Add an All card first**: the whole, from every row.
+- Columns are chosen so each card keeps its shape: compact rows stay wide, stacked cards stay closer to square.
+- A target typed in or from a parameter is the same for every card. A target field on Tooltip is each member's own.
+- Field on Detail but not picked in Format: one card, adding up every row as before. Totals and ratios come out the same. A value that doesn't add up, such as an average, can change, because a field on Detail makes Tableau send one row per member.
+
+## Card touches
+
+- Format → Number → Label → **Subtitle**: a smaller line under the label. It can show parameter values, such as `{Start Date} to {End Date}`.
+- Format → Comparison → **Show the compared value**: "vs prior period ($55.6K)".
+- Format → Comparison → **Show details on hover**: hovering the number (or Tab to it) shows the current, prior and target values with each change.
+- Format → Style → **Big number color** → Green or red, like the change. The color reads at 4.5:1 or better, as with Change as text.
+- Format → Style → **Stripe on the left**: in the accent color, or green, red or gray like the change. The change keeps its arrow and words, so the stripe is never the only sign.
+- The style gallery adds **Bars**, **Stripe** (colored text and a status stripe) and **Progress**.
 
 ## Selected range vs prior range (the Period tile)
 
@@ -161,7 +229,7 @@ Your copy only changes when you copy newer files to it. The version shows on the
 
 ## Status
 
-Version 1.0. [CHANGELOG.md](CHANGELOG.md) lists every change.
+Version 1.2. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
 ## Privacy
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>OnlyBANS: Format</title>
-  <link rel="stylesheet" href="css/format.css?v=202612220030">
+  <link rel="stylesheet" href="css/format.css?v=202612310100">
 </head>
 <body>
   <header>
@@ -30,8 +30,21 @@
         <label class="field">Layout <select id="layout"><option value="stacked">Stacked: number, then trend</option><option value="behind">Trend behind the number</option><option value="row">Compact row</option></select></label>
         <label class="field">Frame <select id="frame"><option value="card">Card</option><option value="none">None</option></select></label>
         <label class="field">Align <select id="align"><option value="left">Left</option><option value="center">Center</option></select></label>
+        <label class="field">Change looks like <select id="changeStyle"><option value="pill">A colored pill</option><option value="text">Colored text</option></select></label>
+        <label class="field">Big number color <select id="numColor"><option value="text">The number color</option><option value="status">Green or red, like the change</option></select></label>
+        <label class="field">Stripe on the left <select id="stripe"><option value="none">None</option><option value="accent">Accent color</option><option value="status">Green or red, like the change</option></select></label>
+        <p class="hint">Green or red follows the first change shown; a gray change keeps the number color and a gray stripe. The change always keeps its arrow and words, so color is never the only sign.</p>
         <label class="field">Number size <select id="numberSizeMode"><option value="auto">Fit the card</option><option value="fixed">Fixed</option></select> <input type="number" id="numberSize" min="10" max="200" step="1" aria-label="Number size in pixels"> <span class="muted small">px</span></label>
         <label class="field">Font <select id="font"><option value="system">System (Segoe UI)</option><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="tahoma">Tahoma</option><option value="trebuchet">Trebuchet MS</option><option value="georgia">Georgia</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>One card per member</legend>
+        <label class="field">Split by <select id="multiField"></select></label>
+        <label class="field">Order <select id="multiSort"><option value="value-desc">Biggest number first</option><option value="value-asc">Smallest number first</option><option value="name">By name</option><option value="data">As the sheet sorts them</option></select></label>
+        <label class="field">At most <input type="number" id="multiMax" min="1" max="60" step="1" size="3"> cards</label>
+        <label class="check"><input type="checkbox" id="multiScale"> Every trend on the same scale</label>
+        <label class="check"><input type="checkbox" id="multiTotal"> Add an All card first</label>
+        <p class="hint">Put a field like Region on the Detail tile, then pick it here for a grid of cards, one per Region, each with its own number, change and trend. Every setting applies to each card; a target typed in or from a parameter is the same for every card, while a target field on Tooltip is each member's own. The card's label becomes the grid's title. When the cards would get too small to read, fewer show and the grid says how many.</p>
       </fieldset>
       <fieldset>
         <legend>Colors</legend>
@@ -57,6 +70,7 @@
         <legend>Label</legend>
         <label class="check"><input type="checkbox" id="labelShow"> Show a label above the number</label>
         <label class="field">Text <input type="text" id="labelText" size="34" maxlength="120"></label>
+        <label class="field">Subtitle <input type="text" id="labelSub" size="34" maxlength="120" placeholder="For example {Start Date} to {End Date}"></label>
         <p class="hint">Blank uses the field's name. Put a parameter's value in with its name in braces, like {Select KPI}.</p>
       </fieldset>
       <fieldset>
@@ -81,7 +95,8 @@
         <legend>Second line</legend>
         <label class="field">Show <select id="partsShow"><option value="none">Nothing</option><option value="divide">The Divide by total</option><option value="value">The Value total</option></select></label>
         <label class="field">Words after it <input type="text" id="partsText" size="24" maxlength="80"></label>
-        <p class="hint">For a ratio, the bottom part gives scale: "12.7%" over "$733.2K sales". Blank uses the field's name.</p>
+        <label class="check"><input type="checkbox" id="partsChange"> Show its change vs the prior period</label>
+        <p class="hint">For a ratio, the bottom part gives scale: "12.7%" over "$733.2K sales". Blank uses the field's name. Its change, in gray, shows why the ratio moved: "$733.2K sales ▼ 9%". It shows when the card compares with the prior period.</p>
       </fieldset>
     </section>
 
@@ -92,6 +107,8 @@
         <label class="field">Better is <select id="better"><option value="higher">Higher</option><option value="lower">Lower (for costs)</option><option value="none">Neither (no green or red)</option></select></label>
         <label class="field">Show the change as <select id="show"><option value="auto">Automatic: % change, or points for a percentage</option><option value="pct">% change</option><option value="diff">Difference</option><option value="both">Both</option></select></label>
         <label class="field">Words after the change <input type="text" id="compareText" size="24" maxlength="80"></label>
+        <label class="check"><input type="checkbox" id="showValue"> Show the value compared with, like "vs prior period ($55.7K)"</label>
+        <label class="check"><input type="checkbox" id="details"> Show the numbers behind the card when hovering its text</label>
         <p class="hint">Blank says "vs prior period", "vs previous" or "vs target". With Prior period and target, your words go on the prior period's change and the second one says "vs target".</p>
         <label class="field">Comparison tolerance &plusmn;<input type="number" id="tolerance" min="0" max="1000" step="any" size="5"> <span id="toleranceUnit">%</span></label>
         <p class="hint">A change this small or smaller counts as neither better nor worse: its pill turns gray but keeps its arrow and amount. It's a percent of the value compared with; for a percentage like Profit Ratio, it's in points. Applies to the prior period and the target. 0 turns it off.</p>
@@ -104,6 +121,11 @@
         <label class="field" id="targetFieldRow">Field <select id="targetField"></select></label>
         <label class="field" id="targetModeRow">The field is <select id="targetMode"><option value="single">One value (the same on every row)</option><option value="sum">Added up over the big number's rows</option></select></label>
         <p class="hint" id="targetHint"></p>
+        <label class="check"><input type="checkbox" id="progressShow"> Show progress toward the target</label>
+        <label class="field" id="progStartRow">Range starts at <select id="progStart"></select></label>
+        <label class="field" id="progEndRow">Range ends at <select id="progEnd"></select></label>
+        <label class="field" id="progAsOfRow">As of <select id="progAsOf"></select></label>
+        <p class="hint" id="progHint">A bar and "74% of $25.0K target". For pacing, pick the date parameters your selected range starts and ends at: a tick shows how much of the range has passed, and a total gets "On pace for", its value if it keeps the same daily rate to the end. As of is the last day with data, or Today.</p>
       </fieldset>
       <fieldset>
         <legend>Without Period</legend>
@@ -125,11 +147,17 @@
     <section id="tab-trend" role="tabpanel" hidden>
       <fieldset>
         <legend>Trend</legend>
-        <label class="field">Show <select id="trendKind"><option value="area">Line and area</option><option value="line">Line only</option><option value="none">No trend</option></select></label>
+        <label class="field">Show <select id="trendKind"><option value="area">Line and area</option><option value="line">Line only</option><option value="bar">Bars</option><option value="none">No trend</option></select></label>
         <label class="field">Area fill <select id="trendFill"><option value="gradient">Gradient</option><option value="solid">Solid</option><option value="none">None</option></select></label>
+        <label class="check"><input type="checkbox" id="trendZero"> Start the scale at zero</label>
+        <p class="hint" id="trendZeroHint">Off, the trend fills its space from its lowest point to its highest, so small changes show. On, heights compare from zero. Bars always start at zero.</p>
         <label class="check"><input type="checkbox" id="trendShade"> Shade the points the big number covers</label>
         <label class="check"><input type="checkbox" id="trendDot"> Mark the last point</label>
         <label class="check"><input type="checkbox" id="trendExtremes"> Mark the highest and lowest points</label>
+        <label class="field">Average line over <input type="number" id="trendAvg" min="0" max="52" step="1" size="3"> points <span class="muted small">0 is off</span></label>
+        <label class="check"><input type="checkbox" id="trendGhost"> Show the prior period over the current one</label>
+        <label class="check"><input type="checkbox" id="trendTarget"> Show the target as a line</label>
+        <p class="hint">The average follows the trend, each point averaging it and the points before it; a ratio averages its parts. The prior period is lined up point by point with the big number's range, and needs Period. The target line shows for a ratio or a value that doesn't add up, since a total's target is for the whole range, not each week. A small legend names these lines.</p>
         <label class="field">Starts at <select id="trendStart"></select></label>
         <p class="hint">Pick the date parameter your trend starts at, such as Trend Start. Rows kept only for the comparison, like last year's, then stay off the trend.</p>
         <label class="field">Each point covers <select id="trendLevel"><option value="auto">Automatic</option><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option><option value="quarter">A quarter</option><option value="year">A year</option></select></label>
@@ -152,8 +180,8 @@
   </footer>
 
   <script src="lib/tableau.extensions.1.latest.min.js"></script>
-  <script src="src/boot.js?v=202612220030"></script>
-  <script src="src/card.js?v=202612220030"></script>
-  <script src="src/format.js?v=202612220030"></script>
+  <script src="src/boot.js?v=202612310100"></script>
+  <script src="src/card.js?v=202612310100"></script>
+  <script src="src/format.js?v=202612310100"></script>
 </body>
 </html>

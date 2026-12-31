@@ -9,9 +9,10 @@
   const TILES = ['value', 'divide', 'date', 'period'];
   const PAGE_ROWS = 10000;
 
-  // Which field sits on each tile: { value: { name, id }, ..., tooltip: [{ name, id }] }. Missing tiles are left out.
+  // Which field sits on each tile: { value: { name, id }, ..., tooltip: [{ name, id }], detail: [{ name, id }] }.
+  // Missing tiles are left out.
   async function tileFields(ws) {
-    const out = { tooltip: [] };
+    const out = { tooltip: [], detail: [] };
     try {
       const spec = await ws.getVisualSpecificationAsync();
       const i = spec.activeMarksSpecificationIndex;
@@ -20,6 +21,7 @@
         if (!e.field) continue;
         if (TILES.indexOf(e.id) >= 0 && !out[e.id]) out[e.id] = { name: e.field.name, id: e.field.id };
         else if (e.id === 'tooltip') out.tooltip.push({ name: e.field.name, id: e.field.id });
+        else if (e.id === 'detail') out.detail.push({ name: e.field.name, id: e.field.id });
       }
     } catch (e) { /* older Tableau: no tiles */ }
     return out;
@@ -85,27 +87,34 @@
     return { key, label: dv.formattedValue != null ? String(dv.formattedValue) : String(dv.value), t };
   }
 
-  // Reads everything a card needs. Returns { fields, tooltip, has, unresolved, rows, samples, natives, unknownPeriods, rowCount }.
+  // Reads everything a card needs. Returns { fields, tooltip, detail, has, unresolved, rows, samples, natives, unknownPeriods, rowCount }.
   // opt.targetField: the exact name of a Tooltip-tile field to read as each row's target, like "SUM(Sales Target)".
+  // opt.groupField: the exact name of a Detail-tile field; each row's group is its value, for one card per member.
   async function load(ws, opt) {
     opt = opt || {};
     const [tiles, table] = await Promise.all([tileFields(ws), readTable(ws)]);
     const tooltip = tiles.tooltip;
+    const detail = tiles.detail;
     const fields = Object.assign({}, tiles);
     delete fields.tooltip;
+    delete fields.detail;
+    if (opt.groupField) {
+      const g = detail.find(f => String(f.name) === String(opt.groupField));
+      if (g) fields.group = g;
+    }
     if (opt.targetField) {
       const t = tooltip.find(f => String(f.name) === String(opt.targetField));
       if (t) fields.target = t;
     }
     // Names are a fallback only for a Tableau whose ids can't be compared: if any field matches a column by id, all must.
-    const idsWork = Object.values(fields).concat(tooltip).some(f => f && f.id != null &&
+    const idsWork = Object.values(fields).concat(tooltip, detail).some(f => f && f.id != null &&
       table.columns.some(c => c.fieldId != null && String(c.fieldId) === String(f.id)));
     const idx = {};
     for (const k of Object.keys(fields)) {
       const c = matchColumn(table.columns, fields[k], idsWork);
       if (c) idx[k] = c.index != null ? c.index : table.columns.indexOf(c);
     }
-    const has = { value: idx.value != null, divide: idx.divide != null, date: idx.date != null, period: idx.period != null, target: idx.target != null };
+    const has = { value: idx.value != null, divide: idx.divide != null, date: idx.date != null, period: idx.period != null, target: idx.target != null, group: idx.group != null };
     // Tiles that hold a field whose column couldn't be found, so authors aren't told to add a field that's already there.
     const unresolved = Object.keys(fields).filter(k => idx[k] == null);
     const samples = {};
@@ -118,7 +127,8 @@
         den: has.divide ? num(r[idx.divide]) : null,
         target: has.target ? num(r[idx.target]) : null,
         date: has.date ? dateOf(r[idx.date]) : null,
-        period: null
+        period: null,
+        group: has.group ? (isNull(r[idx.group]) ? 'Null' : String(r[idx.group].formattedValue != null ? r[idx.group].formattedValue : r[idx.group].value)) : null
       };
       if (has.period) {
         const dv = r[idx.period];
@@ -131,7 +141,7 @@
       rows.push(row);
     }
     const dateLevel = has.date ? R.dateLevel(fields.date.name) : null;
-    return { fields, tooltip: tooltip.map(f => f.name), has, unresolved, matchedBy: idsWork ? 'id' : 'name', dateLevel, rows, samples, natives, unknownPeriods: Array.from(unknownPeriods), rowCount: rows.length };
+    return { fields, tooltip: tooltip.map(f => f.name), detail: detail.map(f => f.name), has, unresolved, matchedBy: idsWork ? 'id' : 'name', dateLevel, rows, samples, natives, unknownPeriods: Array.from(unknownPeriods), rowCount: rows.length };
   }
 
   root.OBData = { load, tileFields, matchColumn, TILES };

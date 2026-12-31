@@ -15,12 +15,18 @@
   };
 
   // Gallery: each style sets only the options it's about.
+  // Each preset sets the look: the layout, the change's style, the stripe and the kind of trend. Picking one again
+  // after another always gives the same card. Data choices (target, Period, second line text) stay as they are.
+  const LOOK = { change: 'pill', numColor: 'text', stripe: 'none' };
   const PRESETS = [
-    { id: 'minimal', name: 'Minimal', set: { style: { layout: 'stacked', frame: 'none' }, trend: { kind: 'area', fill: 'gradient', dot: true } } },
-    { id: 'card', name: 'Card', set: { style: { layout: 'stacked', frame: 'card' }, trend: { kind: 'area', fill: 'gradient', dot: true } } },
-    { id: 'behind', name: 'Trend behind', set: { style: { layout: 'behind', frame: 'card' }, trend: { kind: 'area', fill: 'gradient', dot: false } } },
-    { id: 'row', name: 'Compact row', set: { style: { layout: 'row', frame: 'card' }, trend: { kind: 'area', fill: 'gradient', dot: true } } },
-    { id: 'parts', name: 'Card + second line', set: { style: { layout: 'stacked', frame: 'card' }, trend: { kind: 'area', fill: 'gradient', dot: true }, parts: { show: 'divide' } } }
+    { id: 'minimal', name: 'Minimal', set: { style: Object.assign({ layout: 'stacked', frame: 'none' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: true } } },
+    { id: 'card', name: 'Card', set: { style: Object.assign({ layout: 'stacked', frame: 'card' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: true } } },
+    { id: 'behind', name: 'Trend behind', set: { style: Object.assign({ layout: 'behind', frame: 'card' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: false } } },
+    { id: 'row', name: 'Compact row', set: { style: Object.assign({ layout: 'row', frame: 'card' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: true } } },
+    { id: 'parts', name: 'Card + second line', set: { style: Object.assign({ layout: 'stacked', frame: 'card' }, LOOK), trend: { kind: 'area', fill: 'gradient', dot: true }, parts: { show: 'divide' } } },
+    { id: 'bars', name: 'Bars', set: { style: Object.assign({ layout: 'stacked', frame: 'card' }, LOOK), trend: { kind: 'bar', dot: true } } },
+    { id: 'stripe', name: 'Stripe', set: { style: Object.assign({ layout: 'stacked', frame: 'card' }, LOOK, { change: 'text', stripe: 'status' }), trend: { kind: 'line', dot: true } } },
+    { id: 'progress', name: 'Progress', set: { style: Object.assign({ layout: 'stacked', frame: 'card' }, LOOK), trend: { kind: 'none' }, progress: { show: true } } }
   ];
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -34,6 +40,17 @@
       return '<svg viewBox="0 0 80 56" width="96" height="67" aria-hidden="true">' + g + '<rect x="1" y="16" width="78" height="24" rx="5" fill="#fff" stroke="#d1d9e0"/><rect x="6" y="22" width="18" height="4" rx="1" fill="#8c959f"/><rect x="6" y="29" width="22" height="6" rx="1" fill="#1f2328"/><path d="M32,34 L38,30 L44,32 L50,25 L56,28" fill="none" stroke="#4e79a7" stroke-width="1.6"/><rect x="61" y="25" width="14" height="6" rx="3" fill="#BFE6D8"/></svg>';
     }
     let body = '<rect x="7" y="7" width="18" height="4" rx="1" fill="#8c959f"/><rect x="7" y="14" width="34" height="9" rx="1.5" fill="#1f2328"/><rect x="7" y="26" width="14" height="5" rx="2.5" fill="#BFE6D8"/>';
+    if (id === 'bars') {
+      const bars = [10, 14, 11, 17, 15, 20, 22].map((h, i) => '<rect x="' + (6 + i * 10) + '" y="' + (53 - h) + '" width="6" height="' + h + '" rx="1" fill="#4e79a7" fill-opacity="' + (i === 6 ? 0.85 : 0.5) + '"/>').join('');
+      return '<svg viewBox="0 0 80 56" width="96" height="67" aria-hidden="true">' + card + bars + body + '</svg>';
+    }
+    if (id === 'stripe') {
+      const tx = '<rect x="9" y="7" width="18" height="4" rx="1" fill="#8c959f"/><rect x="9" y="14" width="34" height="9" rx="1.5" fill="#1f2328"/><rect x="9" y="26" width="12" height="4" rx="1" fill="#006246"/>';
+      return '<svg viewBox="0 0 80 56" width="96" height="67" aria-hidden="true">' + card + '<rect x="2" y="3" width="3.5" height="50" rx="1.75" fill="#006246"/><path d="' + line + '" fill="none" stroke="#4e79a7" stroke-width="1.6"/>' + tx + '</svg>';
+    }
+    if (id === 'progress') {
+      return '<svg viewBox="0 0 80 56" width="96" height="67" aria-hidden="true">' + card + body + '<rect x="7" y="38" width="64" height="4" rx="2" fill="#d8dee4"/><rect x="7" y="38" width="44" height="4" rx="2" fill="#4e79a7"/><rect x="40" y="35" width="1.6" height="10" fill="#1f2328"/><rect x="7" y="46" width="30" height="3" rx="1" fill="#8c959f"/></svg>';
+    }
     if (id === 'parts') body += '<rect x="7" y="34" width="24" height="3" rx="1" fill="#8c959f"/>';
     const tr = id === 'behind' ? 'M2,42 L16,34 L28,38 L40,24 L52,30 L64,20 L78,24' : line;
     const ar = (id === 'behind' ? tr + ' L78,55 L2,55 Z' : area);
@@ -102,6 +119,15 @@
     $('multiply').value = cfg.number.multiply;
     $('partsShow').value = cfg.parts.show;
     $('partsText').value = cfg.parts.text;
+    $('partsChange').checked = cfg.parts.change;
+    $('changeStyle').value = cfg.style.change;
+    $('numColor').value = cfg.style.numColor;
+    $('stripe').value = cfg.style.stripe;
+    $('labelSub').value = cfg.label.sub;
+    $('showValue').checked = cfg.compare.showValue;
+    $('details').checked = cfg.compare.details;
+    $('trendZero').checked = cfg.trend.zero;
+    delete $('trendZero').dataset.own;
     $('partsText').placeholder = (cfg.parts.show === 'value' ? info.fields.value : info.fields.divide) || '';
     $('compareTo').value = cfg.compare.to;
     $('better').value = cfg.compare.better;
@@ -132,6 +158,23 @@
     $('trendShade').checked = cfg.trend.shade;
     $('trendDot').checked = cfg.trend.dot;
     $('trendExtremes').checked = cfg.trend.extremes;
+    $('trendAvg').value = cfg.trend.avg;
+    $('progressShow').checked = cfg.progress.show;
+    fillOptions('multiField', info.detail, cfg.multi.field, '');
+    $('multiField').insertAdjacentHTML('afterbegin', '<option value="">Off: one card</option>');
+    $('multiField').value = cfg.multi.field;
+    $('multiSort').value = cfg.multi.sort;
+    $('multiMax').value = cfg.multi.max;
+    $('multiScale').checked = cfg.multi.sameScale;
+    $('multiTotal').checked = cfg.multi.total;
+    [['progStart', 'startParam', 'Not set'], ['progEnd', 'endParam', 'Not set'], ['progAsOf', 'asOfParam', 'Today']].forEach(([id, key, blank]) => {
+      fillOptions(id, info.dateParams, cfg.progress[key], '');
+      if (!$(id).options[0] || $(id).options[0].value !== '') $(id).insertAdjacentHTML('afterbegin', '<option value=""></option>');
+      $(id).options[0].textContent = blank;
+      $(id).value = cfg.progress[key];
+    });
+    $('trendGhost').checked = cfg.trend.ghost;
+    $('trendTarget').checked = cfg.trend.targetLine;
     $('trendLast').value = cfg.trend.last;
     fillOptions('trendStart', info.dateParams, cfg.trend.startParam, '');
     // fillOptions leaves one blank option when there are no date parameters; the "every row" choice replaces it.
@@ -173,6 +216,14 @@
     cfg.number.multiply = isFinite(m) && m !== 0 ? m : 1;
     cfg.parts.show = $('partsShow').value;
     cfg.parts.text = $('partsText').value.trim();
+    cfg.parts.change = $('partsChange').checked;
+    s.change = $('changeStyle').value;
+    s.numColor = $('numColor').value;
+    s.stripe = $('stripe').value;
+    cfg.label.sub = $('labelSub').value.trim();
+    cfg.compare.showValue = $('showValue').checked;
+    cfg.compare.details = $('details').checked;
+    cfg.trend.zero = $('trendZero').dataset.own !== undefined ? $('trendZero').dataset.own === '1' : $('trendZero').checked;
     cfg.compare.to = $('compareTo').value;
     cfg.compare.better = $('better').value;
     cfg.compare.show = $('show').value;
@@ -195,6 +246,20 @@
     cfg.trend.shade = $('trendShade').checked;
     cfg.trend.dot = $('trendDot').checked;
     cfg.trend.extremes = $('trendExtremes').checked;
+    const av = Math.floor(Number($('trendAvg').value));
+    cfg.trend.avg = av >= 2 ? Math.min(av, 52) : 0;
+    cfg.trend.ghost = $('trendGhost').checked;
+    cfg.progress.show = $('progressShow').checked;
+    cfg.multi.field = $('multiField').value;
+    cfg.multi.sort = $('multiSort').value;
+    const mx = Math.floor(Number($('multiMax').value));
+    cfg.multi.max = mx >= 1 ? Math.min(mx, 60) : 12;
+    cfg.multi.sameScale = $('multiScale').checked;
+    cfg.multi.total = $('multiTotal').checked;
+    cfg.progress.startParam = $('progStart').value;
+    cfg.progress.endParam = $('progEnd').value;
+    cfg.progress.asOfParam = $('progAsOf').value;
+    cfg.trend.targetLine = $('trendTarget').checked;
     const n = Math.floor(Number($('trendLast').value));
     cfg.trend.last = n > 0 ? Math.min(n, 999) : 0;
     cfg.trend.startParam = $('trendStart').value;
@@ -211,8 +276,20 @@
     set('labelText', !$('labelShow').checked);
     set('partsText', $('partsShow').value === 'none');
     const noTrend = $('trendKind').value === 'none';
-    set('trendFill', noTrend || $('trendKind').value === 'line');
-    ['trendShade', 'trendDot', 'trendExtremes', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial'].forEach(id => set(id, noTrend));
+    const bars = $('trendKind').value === 'bar';
+    set('trendFill', noTrend || $('trendKind').value === 'line' || bars);
+    set('partsChange', $('partsShow').value === 'none');
+    // Bars always start at zero: the box shows ticked, and the author's own choice comes back for line and area.
+    const z = $('trendZero');
+    if (bars && z.dataset.own === undefined) { z.dataset.own = z.checked ? '1' : ''; z.checked = true; }
+    else if (!bars && z.dataset.own !== undefined) { z.checked = z.dataset.own === '1'; delete z.dataset.own; }
+    set('trendZero', noTrend || bars);
+    ['trendShade', 'trendDot', 'trendExtremes', 'trendLast', 'trendStart', 'trendLevel', 'trendPartial', 'trendAvg'].forEach(id => set(id, noTrend));
+    set('trendGhost', noTrend || !info.has.period);
+    set('trendTarget', noTrend || $('targetFrom').value === 'none');
+    set('progressShow', $('targetFrom').value === 'none');
+    ['multiSort', 'multiMax', 'multiScale', 'multiTotal'].forEach(id => set(id, !$('multiField').value));
+    ['progStart', 'progEnd', 'progAsOf'].forEach(id => set(id, $('targetFrom').value === 'none' || !$('progressShow').checked));
     set('trendEnd', noTrend || $('trendPartial').value === 'show');
     const tf = $('targetFrom').value;
     $('targetNumberRow').hidden = tf !== 'number';
@@ -229,6 +306,7 @@
     set('bigNumber', !info.has.date || !!info.has.period);
     // The tolerance only decides better or worse, so it has nothing to do without a comparison or a better side.
     set('tolerance', $('compareTo').value === 'none' || $('better').value === 'none');
+    set('showValue', $('compareTo').value === 'none');
     // Points when the number is a percentage: picked as Percentage, or Automatic on a Value Tableau formats as one.
     $('toleranceUnit').textContent = f === 'percent' || (f === 'auto' && info.autoPercent) ? 'pts' : '%';
     $('numFormatHint').textContent = f === 'auto' ? (info.has.divide ? 'A ratio has no Tableau format of its own: pick Number, Currency or Percentage.' : 'Uses the Value field\'s format from the worksheet.') : '';
@@ -308,7 +386,7 @@
   tableau.extensions.initializeDialogAsync().then(payload => {
     let p = {};
     try { p = JSON.parse(payload || '{}'); } catch (e) { p = {}; }
-    info = { has: p.has || {}, fields: p.fields || {}, rawFields: p.rawFields || {}, tooltip: p.tooltip || [], numParams: p.numParams || [], dateParams: p.dateParams || [], dateLevel: p.dateLevel || null, defaultLabel: p.defaultLabel || '', params: p.params || [], autoPercent: !!p.autoPercent };
+    info = { has: p.has || {}, fields: p.fields || {}, rawFields: p.rawFields || {}, tooltip: p.tooltip || [], detail: p.detail || [], numParams: p.numParams || [], dateParams: p.dateParams || [], dateLevel: p.dateLevel || null, defaultLabel: p.defaultLabel || '', params: p.params || [], autoPercent: !!p.autoPercent };
     cfg = OBMergeConfig(p.config);
     $('ver').textContent = 'OnlyBANS ' + (p.version || '');
     wire();
